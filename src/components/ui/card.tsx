@@ -3,9 +3,10 @@ import { cn } from "@/lib/utils"
 
 function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
+    // Kartu di dalam kartu: radius luar 28px dikurangi padding 16px.
     <section
       className={cn(
-        "rounded-3xl bg-card shadow-sm ring-1 ring-foreground/6 dark:ring-foreground/10 min-w-0",
+        "rounded-3xl in-data-[slot=card]:rounded-xl bg-card shadow-sm ring-1 ring-foreground/6 dark:ring-foreground/10 min-w-0",
         className,
       )}
       data-slot="card"
