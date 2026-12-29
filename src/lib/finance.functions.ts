@@ -33,6 +33,8 @@ import {
   positiveMoney,
   requiredText,
 } from "@/lib/finance-types"
+import { ownedWallet, updateWalletBalances } from "@/lib/ledger.server"
+import { linkShoppingItem, listShoppingItems } from "@/lib/shopping.server"
 import { addMonths, daysUntil, today } from "@/lib/utils"
 
 // Re-export types for backward compatibility
@@ -65,15 +67,6 @@ export {
   requiredText,
 }
 
-function ownedWallet(userId: string, walletId: unknown) {
-  const id = requiredText(walletId, "Dompet", 64)
-  const wallet = db
-    .query("SELECT * FROM wallets WHERE id = ? AND user_id = ?")
-    .get(id, userId) as Wallet | null
-  if (!wallet) throw new Error("Dompet tidak ditemukan")
-  return wallet
-}
-
 function ownedCategory(userId: string, categoryId: unknown) {
   const id = requiredText(categoryId, "Kategori", 64)
   const category = db
@@ -101,8 +94,10 @@ export const getFinanceData = createServerFn({ method: "GET" }).handler(async ()
     .query(`
       SELECT t.id, t.type, t.amount, t.fee, t.wallet_id, t.target_wallet_id, t.saving_id,
         t.debt_id, t.category_id, t.description, t.transaction_date,
-        c.name AS category_name, w.name AS wallet_name, tw.name AS target_wallet_name
+        c.name AS category_name, w.name AS wallet_name, tw.name AS target_wallet_name,
+        si.id AS shopping_item_id
       FROM transactions t
+      LEFT JOIN shopping_items si ON si.transaction_id = t.id
       JOIN wallets w ON w.id = t.wallet_id
       LEFT JOIN wallets tw ON tw.id = t.target_wallet_id
       LEFT JOIN categories c ON c.id = t.category_id
@@ -162,6 +157,7 @@ export const getFinanceData = createServerFn({ method: "GET" }).handler(async ()
     walletBudgets,
     savings,
     subscriptions,
+    shoppingItems: listShoppingItems(user.id),
     settings,
   }
 })
@@ -251,6 +247,7 @@ type TransactionInput = {
   categoryId?: string
   description?: string
   date: string
+  shoppingItemId?: string | null
 }
 
 type ValidatedTransaction = LedgerEntry & {
@@ -298,28 +295,12 @@ function validateTransaction(userId: string, data: TransactionInput): ValidatedT
   }
 }
 
-function updateWalletBalances(
-  userId: string,
-  previous: LedgerEntry | null,
-  next: LedgerEntry | null,
-) {
-  const walletIds = new Set(
-    [previous?.walletId, previous?.targetWalletId, next?.walletId, next?.targetWalletId].filter(
-      (id): id is string => Boolean(id),
-    ),
-  )
-  const initial: Record<string, number> = {}
-  for (const walletId of walletIds) initial[walletId] = ownedWallet(userId, walletId).balance
-  const balances = calculateLedgerBalances(initial, previous, next)
-  const update = db.query("UPDATE wallets SET balance = ? WHERE id = ? AND user_id = ?")
-  for (const [walletId, balance] of Object.entries(balances)) update.run(balance, walletId, userId)
-}
-
 export const createTransaction = createServerFn({ method: "POST" })
   .validator((data: TransactionInput) => data)
   .handler(async ({ data }) => {
     const user = await requireUser()
     const transaction = validateTransaction(user.id, data)
+    const id = crypto.randomUUID()
 
     const commit = db.transaction(() => {
       updateWalletBalances(user.id, null, transaction)
@@ -328,7 +309,7 @@ export const createTransaction = createServerFn({ method: "POST" })
           (id, user_id, type, amount, fee, wallet_id, target_wallet_id, category_id, description, transaction_date)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        crypto.randomUUID(),
+        id,
         user.id,
         transaction.type,
         transaction.amount,
@@ -339,6 +320,7 @@ export const createTransaction = createServerFn({ method: "POST" })
         transaction.description,
         transaction.date,
       )
+      if (data.shoppingItemId) linkShoppingItem(user.id, data.shoppingItemId, id)
     })
     commit.immediate()
   })
@@ -362,6 +344,10 @@ export const updateTransaction = createServerFn({ method: "POST" })
       if (!previous) throw new Error("Transaksi tidak ditemukan")
       if (previous.savingId) throw new Error("Kelola transaksi ini dari target tabungan")
       if (previous.debtId) throw new Error("Kelola transaksi ini dari catatan hutang")
+      const isShopping = db.query("SELECT 1 FROM shopping_items WHERE transaction_id = ?").get(id)
+      if (isShopping && next.type !== "expense") {
+        throw new Error("Transaksi dari daftar belanja harus tetap pengeluaran")
+      }
 
       updateWalletBalances(user.id, previous, next)
       db.query(`
@@ -1156,9 +1142,11 @@ export const deleteCategory = createServerFn({ method: "POST" })
            SELECT 1 FROM budgets WHERE user_id = ? AND category_id = ?
          ) OR EXISTS (
            SELECT 1 FROM subscriptions WHERE user_id = ? AND category_id = ?
+         ) OR EXISTS (
+           SELECT 1 FROM shopping_items WHERE user_id = ? AND category_id = ?
          )`,
       )
-      .get(user.id, category.id, user.id, category.id, user.id, category.id)
+      .get(user.id, category.id, user.id, category.id, user.id, category.id, user.id, category.id)
     if (used) throw new Error("Kategori masih dipakai, pindahkan atau hapus datanya dulu")
 
     db.query("DELETE FROM categories WHERE id = ? AND user_id = ?").run(category.id, user.id)
@@ -1168,6 +1156,7 @@ export const resetFinanceData = createServerFn({ method: "POST" }).handler(async
   const user = await requireUser()
   const reset = db.transaction(() => {
     for (const table of [
+      "shopping_items",
       "subscriptions",
       "savings",
       "budgets",
@@ -1210,6 +1199,7 @@ export function parseBackupJson(json: unknown): Partial<FinanceData> {
     parsed.budgets,
     parsed.savings,
     parsed.subscriptions,
+    parsed.shoppingItems,
   ]
   if (
     arrays.some((items) => items !== undefined && (!Array.isArray(items) || items.length > 5000))

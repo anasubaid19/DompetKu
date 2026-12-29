@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils"
-
 export function percentChange(value: number, base: number) {
   return base > 0 ? Math.round(((value - base) / base) * 100) : null
 }
@@ -32,10 +30,11 @@ export function CycleCompare({
         : "text-destructive"
   const direction = delta === null || delta === 0 ? "" : delta > 0 ? "Naik" : "Turun"
   return (
-    <div className="rounded-2xl bg-secondary/55 p-4">
+    <div className="rounded-xl bg-secondary/55 p-4">
       <p className="text-caption">{label} siklus ini</p>
       <p className="mt-1 text-xl font-semibold tabular-nums break-words">{value}</p>
-      <p className={cn("text-caption mt-1 tabular-nums", tone)}>
+      {/* No cn(): twMerge reads text-caption as a color and drops it next to the tone. */}
+      <p className={`text-caption mt-1 tabular-nums ${tone}`}>
         {delta === null
           ? `Belum ada ${label.toLowerCase()} di siklus lalu`
           : delta === 0

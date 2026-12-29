@@ -18,6 +18,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogFooterActions,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -211,7 +212,9 @@ export function WalletDialog({
                 </>
               )}
             </form>
-            <DialogFooter className={wallet ? "sm:justify-between" : undefined}>
+            <DialogFooter
+              className={wallet ? "max-sm:flex-col-reverse sm:justify-between" : undefined}
+            >
               {wallet && (
                 <Button
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -223,12 +226,12 @@ export function WalletDialog({
                   Hapus dompet
                 </Button>
               )}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <DialogFooterActions>
                 <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
                 <Button disabled={pending} form={formId} type="submit">
                   {pending ? "Menyimpan…" : wallet ? "Simpan perubahan" : "Simpan dompet"}
                 </Button>
-              </div>
+              </DialogFooterActions>
             </DialogFooter>
           </>
         )}
@@ -422,7 +425,7 @@ export function CategoryDialog({
                 </FormField>
               )}
               {potentialParents.length > 0 && (
-                <FormField label="Kategori induk" hint="Opsional — untuk membuat sub-kategori">
+                <FormField label="Kategori induk" hint="Opsional, untuk membuat sub-kategori">
                   <Select
                     name="parentId"
                     value={parentId}
@@ -435,7 +438,7 @@ export function CategoryDialog({
                       }
                     }}
                   >
-                    <option value="">— Tidak ada (kategori utama) —</option>
+                    <option value="">Tidak ada (kategori utama)</option>
                     {potentialParents.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -468,8 +471,8 @@ export function CategoryDialog({
                 </div>
               </fieldset>
               <fieldset className="grid gap-2">
-                <legend className="text-label">Icon</legend>
-                <div className="grid grid-cols-6 gap-2">
+                <legend className="text-label">Ikon</legend>
+                <div className="grid grid-cols-[repeat(auto-fill,2.75rem)] gap-2">
                   {CATEGORY_ICONS.map((option) => (
                     <button
                       aria-label={option.label}
@@ -491,7 +494,9 @@ export function CategoryDialog({
                 </div>
               </fieldset>
             </form>
-            <DialogFooter className={category ? "sm:justify-between" : undefined}>
+            <DialogFooter
+              className={category ? "max-sm:flex-col-reverse sm:justify-between" : undefined}
+            >
               {category && (
                 <Button
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -503,7 +508,7 @@ export function CategoryDialog({
                   Hapus kategori
                 </Button>
               )}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <DialogFooterActions>
                 <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
                 <Button disabled={pending} form={formId} type="submit">
                   {pending
@@ -512,9 +517,9 @@ export function CategoryDialog({
                       : "Menambahkan…"
                     : category
                       ? "Simpan perubahan"
-                      : "Tambah"}
+                      : "Tambah kategori"}
                 </Button>
-              </div>
+              </DialogFooterActions>
             </DialogFooter>
           </>
         )}
@@ -606,9 +611,7 @@ export function TransactionDialog({
           <Button
             aria-label={transaction ? "Edit transaksi" : "Catat transaksi"}
             className={
-              fab && !transaction
-                ? "size-14 rounded-full shadow-xl shadow-primary/25 transition-transform active:scale-95"
-                : undefined
+              fab && !transaction ? "size-14 rounded-full shadow-xl shadow-primary/25" : undefined
             }
             disabled={wallets.length === 0}
             size={transaction ? "icon" : fab ? "icon" : "default"}
@@ -629,18 +632,24 @@ export function TransactionDialog({
             Saldo dompet akan diperbarui langsung setelah transaksi tersimpan.
           </DialogDescription>
         </DialogHeader>
-        <SegmentedControl
-          ariaLabel="Jenis transaksi"
-          className="grid grid-cols-3"
-          itemClassName="w-full px-2"
-          onChange={setType}
-          options={[
-            { label: "Pengeluaran", value: "expense" },
-            { label: "Pemasukan", value: "income" },
-            { label: "Transfer", value: "transfer" },
-          ]}
-          value={type}
-        />
+        {transaction?.shopping_item_id ? (
+          <p className="rounded-xl bg-secondary p-3 text-sm">
+            Pengeluaran dari daftar belanja, jadi jenisnya tidak bisa diganti.
+          </p>
+        ) : (
+          <SegmentedControl
+            ariaLabel="Jenis transaksi"
+            className="grid grid-cols-3"
+            itemClassName="w-full px-2"
+            onChange={setType}
+            options={[
+              { label: "Pengeluaran", value: "expense" },
+              { label: "Pemasukan", value: "income" },
+              { label: "Transfer", value: "transfer" },
+            ]}
+            value={type}
+          />
+        )}
         <form className="grid gap-5" id={formId} onSubmit={submit}>
           <div className="grid gap-2">
             <FormField label="Nominal">

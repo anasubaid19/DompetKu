@@ -31,6 +31,7 @@ export type FinanceTransaction = {
   category_name: string | null
   wallet_name: string
   target_wallet_name: string | null
+  shopping_item_id: string | null
 }
 
 export type Debt = {
@@ -86,6 +87,17 @@ export type Subscription = {
   category_name: string | null
 }
 
+/** `amount` is the price paid, read from the linked transaction; null until bought. */
+export type ShoppingItem = {
+  id: string
+  name: string
+  planned_amount: number | null
+  wallet_id: string | null
+  category_id: string | null
+  transaction_id: string | null
+  amount: number | null
+}
+
 export type Settings = {
   currency: string
   cycle_start: number
@@ -103,6 +115,7 @@ export type FinanceData = {
   walletBudgets: WalletBudget[]
   savings: Saving[]
   subscriptions: Subscription[]
+  shoppingItems: ShoppingItem[]
   settings: Settings
 }
 

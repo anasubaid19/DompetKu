@@ -71,6 +71,9 @@ function TransactionsPage() {
     return matchesType && matchesPeriod && haystack.includes(deferredQuery)
   })
 
+  const emptyCycle =
+    data.transactions.length > 0 && filter === "all" && !deferredQuery && period === "cycle"
+
   function resetFilters() {
     setQuery("")
     setFilter("all")
@@ -87,14 +90,22 @@ function TransactionsPage() {
             wallets={data.wallets}
           />
         }
-        description="Cari dan lihat semua catatan pemasukan dan pengeluaran."
+        description={
+          period === "cycle" ? (
+            <>
+              Siklus <span className="whitespace-nowrap">{cycle.label}</span>
+            </>
+          ) : (
+            "Semua catatan pemasukan dan pengeluaran."
+          )
+        }
         eyebrow="Catatan keuangan"
         title="Transaksi"
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex max-w-2xl flex-1 flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex max-w-2xl flex-1 gap-2 max-[389px]:flex-col">
+          <div className="relative min-w-0 flex-1">
             <HugeiconsIcon
               className="absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
               icon={Search02Icon}
@@ -103,24 +114,24 @@ function TransactionsPage() {
               aria-label="Cari transaksi"
               className="pl-10"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari catatan, kategori, atau dompet…"
+              placeholder="Cari transaksi"
               value={query}
             />
           </div>
           <Select
             aria-label="Rentang transaksi"
-            className="w-auto max-w-full"
+            className="w-auto max-w-full max-[389px]:w-full"
             onChange={(event) => setPeriod(event.target.value === "all" ? "all" : "cycle")}
             value={period}
           >
-            <option value="cycle">Siklus: {cycle.label}</option>
+            <option value="cycle">Siklus ini</option>
             <option value="all">Semua periode</option>
           </Select>
         </div>
         <SegmentedControl
           ariaLabel="Filter jenis transaksi"
-          className="overflow-x-auto"
-          itemClassName="shrink-0"
+          className="max-[389px]:grid max-[389px]:grid-cols-2"
+          itemClassName="flex-auto"
           onChange={setFilter}
           options={[
             { label: "Semua", value: "all" },
@@ -133,7 +144,7 @@ function TransactionsPage() {
       </div>
 
       <Card>
-        <CardContent className="p-2 sm:p-3">
+        <CardContent className="p-2">
           <div className="grid grid-cols-1 gap-1">
             {(() => {
               const groups: { date: string; items: typeof transactions }[] = []
@@ -144,7 +155,7 @@ function TransactionsPage() {
               }
               return groups.map((group) => (
                 <div className="grid grid-cols-1 gap-1" key={group.date}>
-                  <div className="sticky top-0 z-10 -mx-2 bg-card/95 px-2 py-1.5 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+                  <div className="sticky top-16 z-10 rounded-2xl bg-card px-3 py-2">
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       {formatRelativeDate(group.date)}
                     </p>
@@ -164,7 +175,7 @@ function TransactionsPage() {
                       >
                         <span
                           className={cn(
-                            "grid size-11 place-items-center rounded-2xl",
+                            "grid size-11 place-items-center rounded-lg",
                             item.type === "income"
                               ? "bg-success/10 text-success"
                               : item.type === "expense"
@@ -189,7 +200,7 @@ function TransactionsPage() {
                         <div className="min-w-0">
                           <div className="flex min-w-0 items-center gap-2">
                             <p
-                              className="truncate text-sm font-medium"
+                              className="line-clamp-2 break-words text-sm font-medium"
                               title={
                                 item.description || item.category_name || "Transfer antar-dompet"
                               }
@@ -199,18 +210,18 @@ function TransactionsPage() {
                             {category &&
                             item.description.trim() &&
                             item.description.trim() !== category.name ? (
-                              <Badge className="min-w-0 max-w-full gap-1.5">
+                              <Badge className="hidden min-w-0 max-w-full gap-1.5 sm:inline-flex">
                                 <CategoryLabel category={category} />
                               </Badge>
                             ) : !category ? (
-                              <Badge className="min-w-0 max-w-full gap-1.5">
+                              <Badge className="hidden min-w-0 max-w-full gap-1.5 sm:inline-flex">
                                 {TRANSACTION_TYPE_LABELS[item.type]}
                               </Badge>
                             ) : null}
                           </div>
-                          <p className="text-caption mt-1 truncate">
+                          <p className="text-caption mt-1 break-words">
                             {category?.name ?? TRANSACTION_TYPE_LABELS[item.type]}
-                            {wallet ? ` • ${wallet.name}` : ""}
+                            {wallet ? ` · ${wallet.name}` : ""}
                             {targetWallet ? ` → ${targetWallet.name}` : ""}
                           </p>
                         </div>
@@ -260,18 +271,22 @@ function TransactionsPage() {
             })()}
             {transactions.length === 0 && (
               <div className="grid place-items-center py-12 text-center sm:py-16">
-                <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+                <span className="grid size-12 place-items-center rounded-xl bg-secondary text-muted-foreground">
                   <HugeiconsIcon icon={TransactionHistoryIcon} />
                 </span>
                 <p className="mt-4 text-sm font-medium">
                   {data.transactions.length === 0
                     ? "Belum ada transaksi"
-                    : "Tidak ada transaksi yang cocok"}
+                    : emptyCycle
+                      ? "Belum ada transaksi di siklus ini"
+                      : "Tidak ada transaksi yang cocok"}
                 </p>
                 <p className="text-caption mt-1">
                   {data.transactions.length === 0
                     ? "Catat transaksi pertama untuk mulai melihat arus kas."
-                    : "Reset filter untuk menampilkan seluruh transaksi."}
+                    : emptyCycle
+                      ? "Transaksi lama tetap tersimpan di semua periode."
+                      : "Reset filter untuk menampilkan seluruh transaksi."}
                 </p>
                 <div className="mt-4">
                   {data.transactions.length === 0 ? (
@@ -286,7 +301,7 @@ function TransactionsPage() {
                     )
                   ) : (
                     <Button onClick={resetFilters} variant="outline">
-                      Reset filter
+                      {emptyCycle ? "Lihat semua periode" : "Reset filter"}
                     </Button>
                   )}
                 </div>
@@ -324,8 +339,13 @@ function DeleteTransactionDialog({ transaction }: { transaction: FinanceTransact
                 categoryId: transaction.category_id ?? "",
                 description: transaction.description,
                 date: transaction.transaction_date,
+                shoppingItemId: transaction.shopping_item_id,
               },
-            }).then(() => router.invalidate())
+            })
+              .then(() => router.invalidate())
+              .catch((error) => {
+                toast.error(error instanceof Error ? error.message : "Transaksi gagal dipulihkan")
+              })
           },
         },
       })
@@ -354,8 +374,7 @@ function DeleteTransactionDialog({ transaction }: { transaction: FinanceTransact
         <DialogHeader>
           <DialogTitle>Hapus transaksi?</DialogTitle>
           <DialogDescription>
-            Saldo dompet akan dikembalikan ke kondisi sebelum transaksi ini. Tindakan ini tidak
-            dapat dibatalkan.
+            Saldo dompet akan dikembalikan ke kondisi sebelum transaksi ini.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

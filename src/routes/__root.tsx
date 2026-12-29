@@ -1,5 +1,5 @@
 import { createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router"
-import { ThemeProvider } from "next-themes"
+import { ThemeProvider, useTheme } from "next-themes"
 import { Toaster } from "sonner"
 import { PwaRegister } from "@/components/pwa-register"
 import { Button } from "@/components/ui/button"
@@ -71,6 +71,18 @@ function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
   )
 }
 
+function ThemedToaster() {
+  const { resolvedTheme } = useTheme()
+  return (
+    <Toaster
+      closeButton
+      position="top-center"
+      richColors
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
+    />
+  )
+}
+
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" suppressHydrationWarning>
@@ -81,7 +93,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           {children}
           <PwaRegister />
-          <Toaster closeButton position="top-center" richColors />
+          <ThemedToaster />
         </ThemeProvider>
         <Scripts />
       </body>

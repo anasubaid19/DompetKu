@@ -39,10 +39,13 @@ const categoryIcons: Record<string, typeof ReceiptIcon> = {
 function InstitutionLogo({
   institution,
   className,
+  onWhite = false,
 }: {
   institution: (typeof FINANCIAL_INSTITUTIONS)[number]
   className?: string
+  onWhite?: boolean
 }) {
+  const darkLogo = onWhite ? undefined : institution.darkLogo
   return (
     <span
       aria-hidden
@@ -50,15 +53,11 @@ function InstitutionLogo({
     >
       <img
         alt=""
-        className={cn("size-full object-contain", institution.darkLogo && "dark:hidden")}
+        className={cn("size-full object-contain", darkLogo && "dark:hidden")}
         src={institution.logo}
       />
-      {institution.darkLogo && (
-        <img
-          alt=""
-          className="hidden size-full object-contain dark:block"
-          src={institution.darkLogo}
-        />
+      {darkLogo && (
+        <img alt="" className="hidden size-full object-contain dark:block" src={darkLogo} />
       )}
     </span>
   )
@@ -107,13 +106,16 @@ export function CategoryLabel({
 export function WalletLogo({
   wallet,
   className,
+  onWhite,
 }: {
   wallet: Pick<Wallet, "icon" | "type">
   className?: string
+  /** Keep the light-theme logo when the tile behind it stays white in dark mode. */
+  onWhite?: boolean
 }) {
   const institution = FINANCIAL_INSTITUTIONS.find((option) => option.value === wallet.icon)
   if (institution) {
-    return <InstitutionLogo className={className} institution={institution} />
+    return <InstitutionLogo className={className} institution={institution} onWhite={onWhite} />
   }
   return (
     <HugeiconsIcon

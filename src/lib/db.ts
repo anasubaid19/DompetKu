@@ -119,6 +119,19 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS wallet_budgets_user_idx ON wallet_budgets(user_id);
 
+  CREATE TABLE IF NOT EXISTS shopping_items (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    planned_amount INTEGER CHECK (planned_amount > 0),
+    wallet_id TEXT REFERENCES wallets(id) ON DELETE SET NULL,
+    category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+    transaction_id TEXT UNIQUE REFERENCES transactions(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE INDEX IF NOT EXISTS shopping_items_user_idx ON shopping_items(user_id);
+
   CREATE TABLE IF NOT EXISTS user_settings (
     user_id TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     currency TEXT NOT NULL DEFAULT 'IDR',

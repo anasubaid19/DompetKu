@@ -137,20 +137,20 @@ function SettingsPage() {
               <CardTitle>Tampilan & privasi</CardTitle>
               <CardDescription>Preferensi finansial berlaku pada akunmu.</CardDescription>
             </div>
-            <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
               <HugeiconsIcon icon={PaintBrush01Icon} />
             </span>
           </CardHeader>
           <CardContent className="pt-4 sm:pt-5">
             <form className="grid gap-3 sm:gap-5" onSubmit={save}>
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-secondary/55 px-3 py-2 sm:p-3">
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-secondary/55 px-3 py-2 sm:p-3">
                 <div>
                   <p className="text-sm font-medium">Tema aplikasi</p>
                   <p className="text-caption mt-0.5">Tema terang atau gelap di perangkat ini</p>
                 </div>
                 <ThemeSwitch />
               </div>
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-secondary/55 px-3 py-2 sm:p-3">
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-secondary/55 px-3 py-2 sm:p-3">
                 <div>
                   <p className="text-sm font-medium">Sembunyikan saldo</p>
                   <p className="text-caption mt-0.5">Sembunyikan nominal di seluruh aplikasi.</p>
@@ -399,10 +399,11 @@ function RestoreSummaryView({ summary }: { summary: RestoreSummary }) {
     budgets: "Anggaran",
     savings: "Tabungan",
     subscriptions: "Langganan",
+    shoppingItems: "Daftar belanja",
   }
   const skipped = summary.skipped.transactions
   return (
-    <div className="grid gap-2 rounded-2xl bg-secondary/55 p-4 sm:col-span-2">
+    <div className="grid gap-2 rounded-xl bg-secondary/55 p-4 sm:col-span-2">
       <p className="text-label">Hasil pemulihan terakhir</p>
       <ul className="grid gap-1 text-sm tabular-nums">
         {Object.entries(labels).map(([key, label]) => (
@@ -443,14 +444,14 @@ function ResetDialog() {
         <DialogHeader>
           <DialogTitle>Reset semua data?</DialogTitle>
           <DialogDescription>
-            Dompet, transaksi, anggaran, tabungan, hutang/piutang, dan langganan akan dihapus
-            permanen. Akunmu tetap aktif.
+            Dompet, transaksi, anggaran, tabungan, hutang/piutang, langganan, dan daftar belanja
+            akan dihapus permanen. Akunmu tetap aktif.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
           <Button onClick={reset} variant="destructive">
-            Hapus semua data finansial
+            Hapus semua data
           </Button>
         </DialogFooter>
       </DialogContent>
