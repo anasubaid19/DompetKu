@@ -34,6 +34,8 @@ import {
   requiredText,
 } from "@/lib/finance-types"
 import { ownedWallet, updateWalletBalances } from "@/lib/ledger.server"
+import type { SavingDraft, SavingMovement } from "@/lib/savings.server"
+import * as savings from "@/lib/savings.server"
 import { linkShoppingItem, listShoppingItems } from "@/lib/shopping.server"
 import { addMonths, daysUntil, today } from "@/lib/utils"
 
@@ -124,14 +126,6 @@ export const getFinanceData = createServerFn({ method: "GET" }).handler(async ()
       WHERE wb.user_id = ? ORDER BY w.name
     `)
     .all(user.id) as WalletBudget[]
-  const savings = db
-    .query(`
-      SELECT s.id, s.name, s.target_amount, s.saved_amount, s.wallet_id, s.color, s.target_date,
-        w.name AS wallet_name
-      FROM savings s LEFT JOIN wallets w ON w.id = s.wallet_id
-      WHERE s.user_id = ? ORDER BY s.created_at DESC
-    `)
-    .all(user.id) as Saving[]
   const subscriptions = db
     .query(`
       SELECT s.id, s.name, s.amount, s.wallet_id, s.category_id, s.next_due_date,
@@ -155,7 +149,7 @@ export const getFinanceData = createServerFn({ method: "GET" }).handler(async ()
     debts,
     budgets,
     walletBudgets,
-    savings,
+    savings: savings.listSavings(user.id),
     subscriptions,
     shoppingItems: listShoppingItems(user.id),
     settings,
@@ -705,45 +699,18 @@ export const deleteWalletBudget = createServerFn({ method: "POST" })
     if (result.changes !== 1) throw new Error("Anggaran dompet tidak ditemukan")
   })
 
-type SavingInput = { name: string; targetAmount: number; walletId?: string; targetDate?: string }
-
 export const createSaving = createServerFn({ method: "POST" })
-  .validator((data: SavingInput) => data)
+  .validator((data: SavingDraft) => data)
   .handler(async ({ data }) => {
     const user = await requireUser()
-    const wallet = data.walletId ? ownedWallet(user.id, data.walletId) : null
-    if (wallet && wallet.type !== "saving") throw new Error("Pilih dompet bertipe tabungan")
-    db.query(
-      "INSERT INTO savings (id, user_id, name, target_amount, wallet_id, target_date) VALUES (?, ?, ?, ?, ?, ?)",
-    ).run(
-      crypto.randomUUID(),
-      user.id,
-      requiredText(data.name, "Nama target", 80),
-      positiveMoney(data.targetAmount, "Target"),
-      wallet?.id ?? null,
-      data.targetDate ? requiredText(data.targetDate, "Tanggal target", 10) : null,
-    )
+    savings.createSaving(user.id, data)
   })
 
 export const updateSaving = createServerFn({ method: "POST" })
-  .validator((data: SavingInput & { id: string }) => data)
+  .validator((data: SavingDraft & { id: string }) => data)
   .handler(async ({ data }) => {
     const user = await requireUser()
-    const wallet = data.walletId ? ownedWallet(user.id, data.walletId) : null
-    if (wallet && wallet.type !== "saving") throw new Error("Pilih dompet bertipe tabungan")
-    const result = db
-      .query(
-        "UPDATE savings SET name = ?, target_amount = ?, wallet_id = ?, target_date = ? WHERE id = ? AND user_id = ?",
-      )
-      .run(
-        requiredText(data.name, "Nama target", 80),
-        positiveMoney(data.targetAmount, "Target"),
-        wallet?.id ?? null,
-        data.targetDate ? requiredText(data.targetDate, "Tanggal target", 10) : null,
-        requiredText(data.id, "Target tabungan", 64),
-        user.id,
-      )
-    if (result.changes !== 1) throw new Error("Target tabungan tidak ditemukan")
+    savings.updateSaving(user.id, data)
   })
 
 export const deleteSaving = createServerFn({ method: "POST" })
@@ -757,59 +724,10 @@ export const deleteSaving = createServerFn({ method: "POST" })
   })
 
 export const moveSavingFunds = createServerFn({ method: "POST" })
-  .validator(
-    (data: { id: string; walletId: string; amount: number; direction: "deposit" | "withdraw" }) =>
-      data,
-  )
+  .validator((data: SavingMovement) => data)
   .handler(async ({ data }) => {
     const user = await requireUser()
-    const id = requiredText(data.id, "Target tabungan", 64)
-    const amount = positiveMoney(data.amount)
-    const direction = data.direction === "withdraw" ? "withdraw" : "deposit"
-    const dailyWallet = ownedWallet(user.id, data.walletId)
-    if (dailyWallet.type !== "daily") throw new Error("Pilih dompet harian")
-
-    const commit = db.transaction(() => {
-      const saving = db
-        .query("SELECT id, name, saved_amount, wallet_id FROM savings WHERE id = ? AND user_id = ?")
-        .get(id, user.id) as Pick<Saving, "id" | "name" | "saved_amount" | "wallet_id"> | null
-      if (!saving) throw new Error("Target tabungan tidak ditemukan")
-      if (!saving.wallet_id) throw new Error("Hubungkan target dengan dompet tabungan")
-      const savingWallet = ownedWallet(user.id, saving.wallet_id)
-      if (savingWallet.id === dailyWallet.id) throw new Error("Dompet harian harus berbeda")
-      if (direction === "withdraw" && amount > saving.saved_amount) {
-        throw new Error("Dana target tabungan tidak mencukupi")
-      }
-
-      const movement: LedgerEntry = {
-        type: "transfer",
-        amount,
-        fee: 0,
-        walletId: direction === "deposit" ? dailyWallet.id : savingWallet.id,
-        targetWalletId: direction === "deposit" ? savingWallet.id : dailyWallet.id,
-      }
-      updateWalletBalances(user.id, null, movement)
-      db.query("UPDATE savings SET saved_amount = ? WHERE id = ? AND user_id = ?").run(
-        saving.saved_amount + (direction === "deposit" ? amount : -amount),
-        saving.id,
-        user.id,
-      )
-      db.query(`
-        INSERT INTO transactions
-          (id, user_id, type, amount, fee, wallet_id, target_wallet_id, saving_id, description, transaction_date)
-        VALUES (?, ?, 'transfer', ?, 0, ?, ?, ?, ?, ?)
-      `).run(
-        crypto.randomUUID(),
-        user.id,
-        amount,
-        movement.walletId,
-        movement.targetWalletId,
-        saving.id,
-        direction === "deposit" ? `Tabung: ${saving.name}` : `Tarik tabungan: ${saving.name}`,
-        today(),
-      )
-    })
-    commit.immediate()
+    savings.moveSavingFunds(user.id, data, today())
   })
 
 type SubscriptionInput = {

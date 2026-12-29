@@ -10,12 +10,12 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
+import { DueBadge } from "@/components/due-badge"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { useSound } from "@/hooks/use-sound"
 import { authClient } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
 import { clickSoftSound } from "@/sounds/click-soft"
 
 const navigation = [
@@ -25,24 +25,6 @@ const navigation = [
   { to: "/app/reports", label: "Laporan", icon: Chart03Icon },
   { to: "/app/settings", label: "Pengaturan", icon: Settings01Icon },
 ] as const
-
-function DueBadge({
-  count,
-  className,
-  ...props
-}: React.ComponentProps<"span"> & { count: number }) {
-  return (
-    <span
-      className={cn(
-        "grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold leading-none text-background tabular-nums",
-        className,
-      )}
-      {...props}
-    >
-      {count > 9 ? "9+" : count}
-    </span>
-  )
-}
 
 export function AppShell({
   user,
