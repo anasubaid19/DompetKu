@@ -71,6 +71,7 @@ export type Saving = {
   color: string
   target_date: string | null
   wallet_name: string | null
+  follows_wallet: boolean
 }
 
 export type Subscription = {

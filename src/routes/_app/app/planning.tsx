@@ -111,6 +111,10 @@ function PlanningPage() {
   const q = query.trim().toLowerCase()
   const budgets = data.budgets.filter((budget) => budget.category_name.toLowerCase().includes(q))
   const savings = data.savings.filter((saving) => saving.name.toLowerCase().includes(q))
+  const linkedWalletIds = new Set(data.savings.map((saving) => saving.wallet_id))
+  const freeSavingWallets = data.wallets.filter(
+    (wallet) => wallet.type === "saving" && !linkedWalletIds.has(wallet.id),
+  )
   const debts = data.debts.filter((debt) =>
     `${debt.contact} ${debt.note}`.toLowerCase().includes(q),
   )
@@ -371,12 +375,7 @@ function PlanningPage() {
                 description="Hubungkan target dengan dompet bertipe tabungan."
                 title="Buat target tabungan"
               >
-                {(close) => (
-                  <SavingForm
-                    close={close}
-                    wallets={data.wallets.filter((wallet) => wallet.type === "saving")}
-                  />
-                )}
+                {(close) => <SavingForm close={close} wallets={freeSavingWallets} />}
               </PlanningDialog>
             }
             description="Berikan setiap tujuan nama, target, dan tempat menyimpan dananya."
@@ -412,6 +411,13 @@ function PlanningPage() {
                       aria-label={`${saving.name}, ${percent}% dari target`}
                       value={Math.min(percent, 100)}
                     />
+                    {saving.wallet_id && (
+                      <p className="text-caption">
+                        {saving.follows_wallet
+                          ? "Mengikuti saldo dompet."
+                          : "Dompet ini dipakai beberapa target, jadi hanya Isi / tarik yang dihitung. Pisahkan dompetnya agar mengikuti saldo."}
+                      </p>
+                    )}
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
                         {saving.wallet_id ? (
@@ -437,7 +443,10 @@ function PlanningPage() {
                       </div>
                       <SavingEditDialog
                         saving={saving}
-                        wallets={data.wallets.filter((wallet) => wallet.type === "saving")}
+                        wallets={data.wallets.filter(
+                          (wallet) =>
+                            wallet.id === saving.wallet_id || freeSavingWallets.includes(wallet),
+                        )}
                       />
                     </div>
                   </CardContent>
@@ -719,6 +728,12 @@ function WalletBudgetForm({ wallets, close }: { wallets: Wallet[]; close: () => 
   )
 }
 
+function savingWalletHint(wallets: Wallet[]) {
+  return wallets.length === 0
+    ? "Belum ada dompet tabungan yang bebas. Buat yang baru dari dashboard."
+    : "Progres mengikuti saldo dompet ini. Satu dompet untuk satu target."
+}
+
 function SavingForm({ wallets, close }: { wallets: Wallet[]; close: () => void }) {
   return (
     <MutationForm
@@ -741,14 +756,7 @@ function SavingForm({ wallets, close }: { wallets: Wallet[]; close: () => void }
       <FormField label="Target nominal">
         <MoneyInput min="1" name="amount" required />
       </FormField>
-      <FormField
-        hint={
-          wallets.length === 0
-            ? "Buat dompet bertipe tabungan dari dashboard terlebih dahulu."
-            : undefined
-        }
-        label="Dompet tabungan"
-      >
+      <FormField hint={savingWalletHint(wallets)} label="Dompet tabungan">
         <WalletSelect name="wallet" placeholder="Belum dihubungkan" wallets={wallets} />
       </FormField>
       <FormField label="Tanggal target">
@@ -1467,7 +1475,11 @@ function SavingEditDialog({ saving, wallets }: { saving: Saving; wallets: Wallet
                 walletId: saving.wallet_id ?? "",
                 targetDate: saving.target_date ?? "",
               },
-            }).then(() => router.invalidate())
+            })
+              .then(() => router.invalidate())
+              .catch((error: unknown) => {
+                toast.error(error instanceof Error ? error.message : "Target gagal dikembalikan")
+              })
           },
         },
       })
@@ -1527,14 +1539,7 @@ function SavingEditDialog({ saving, wallets }: { saving: Saving; wallets: Wallet
               <FormField label="Target nominal">
                 <MoneyInput defaultValue={saving.target_amount} min="1" name="amount" required />
               </FormField>
-              <FormField
-                hint={
-                  wallets.length === 0
-                    ? "Buat dompet bertipe tabungan dari dashboard terlebih dahulu."
-                    : undefined
-                }
-                label="Dompet tabungan"
-              >
+              <FormField hint={savingWalletHint(wallets)} label="Dompet tabungan">
                 <WalletSelect
                   defaultValue={saving.wallet_id ?? ""}
                   name="wallet"
