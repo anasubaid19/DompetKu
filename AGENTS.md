@@ -27,6 +27,14 @@
 
 ## Current State
 
+Completed on 2026-12-29 (daftar belanja):
+
+- Rencana has a "Belanja" tab (`src/components/shopping-list.tsx`). Ticking an item opens a panel to confirm price, wallet, and category; buying writes one expense and deducts that wallet. Unticking deletes the expense and refunds it.
+- Table `shopping_items` links to its expense through `transaction_id` (`ON DELETE SET NULL`), so deleting the transaction in Transaksi reopens the item, and undo relinks it. Price, wallet, and category of a bought item are read from the transaction. A linked transaction must stay an expense.
+- DB logic is in `src/lib/shopping.server.ts`, thin server functions in `shopping.functions.ts`, and balance updates shared with other transactions in `ledger.server.ts`. Backup, restore, and reset include the list; Ringkasan shows a row while items are unbought.
+- `bunfig.toml` preloads `src/test-setup.ts`, which points `bun test` at an in-memory database. Before this, tests opened the real `dompetku.sqlite`.
+- Verification: `check` ✓, `typecheck` ✓, `bun test` 41 passed ✓, `build` ✓; browser QA at 320/390/768/1440 in both themes on a scratch database, zero horizontal overflow. Not tested: a physical phone, Safari/Firefox, or a screen reader.
+
 Completed on 2026-12-29 (mobile UI audit fixes + concentric radii):
 
 - Radius scale rebuilt so nested surfaces are concentric, then applied across cards, dock, segmented controls, dialogs, auth, landing, and help.
@@ -155,7 +163,7 @@ bun test
 bun run build
 ```
 
-Latest result: all commands passed; tests reported 28 passed, 0 failed, and 152 assertions.
+Latest result: all commands passed; tests reported 41 passed, 0 failed, and 195 assertions.
 
 For UI changes, also inspect desktop and mobile layouts in both themes, including dialogs and the fixed mobile navigation.
 

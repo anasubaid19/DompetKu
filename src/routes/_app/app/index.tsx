@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   HandshakeIcon,
   Invoice01Icon,
+  ShoppingBag01Icon,
   TransactionHistoryIcon,
   UserIcon,
   Wallet01Icon,
@@ -93,7 +94,7 @@ function AttentionRow({
 }: {
   detail: string
   icon: IconSvgElement
-  tab: "debt" | "subscription"
+  tab: "debt" | "shopping" | "subscription"
   title: string
   tone: string
 }) {
@@ -153,6 +154,8 @@ function DashboardPage() {
   const dueSubscriptions = data.subscriptions.filter(
     (subscription) => subscription.next_due_date && daysUntil(subscription.next_due_date) <= 7,
   )
+  const toBuy = data.shoppingItems.filter((item) => !item.transaction_id)
+  const toBuyEstimate = toBuy.reduce((sum, item) => sum + (item.planned_amount ?? 0), 0)
   const expenseByCategory = new Map<string, number>()
   for (const item of data.transactions) {
     if (
@@ -399,6 +402,22 @@ function DashboardPage() {
                 tone="bg-warning/12 text-warning"
               />
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {toBuy.length > 0 && (
+        <Card>
+          <CardContent className="p-2">
+            <AttentionRow
+              detail={
+                toBuyEstimate > 0 ? `Perkiraan ${money(toBuyEstimate)}` : "Harga belum diisi."
+              }
+              icon={ShoppingBag01Icon}
+              tab="shopping"
+              title={`${toBuy.length} barang belum dibeli`}
+              tone="bg-primary/10 text-primary"
+            />
           </CardContent>
         </Card>
       )}

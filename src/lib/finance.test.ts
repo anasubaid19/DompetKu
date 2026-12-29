@@ -155,6 +155,7 @@ function healthTransaction(input: {
     category_name: input.category ?? null,
     wallet_name: "Dompet harian",
     target_wallet_name: null,
+    shopping_item_id: null,
   }
 }
 
@@ -191,6 +192,7 @@ function healthData(
     walletBudgets: [],
     savings: [],
     subscriptions: [],
+    shoppingItems: [],
     settings: {
       currency: "IDR",
       cycle_start: 1,

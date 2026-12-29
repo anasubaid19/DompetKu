@@ -399,6 +399,7 @@ function RestoreSummaryView({ summary }: { summary: RestoreSummary }) {
     budgets: "Anggaran",
     savings: "Tabungan",
     subscriptions: "Langganan",
+    shoppingItems: "Daftar belanja",
   }
   const skipped = summary.skipped.transactions
   return (
@@ -443,8 +444,8 @@ function ResetDialog() {
         <DialogHeader>
           <DialogTitle>Reset semua data?</DialogTitle>
           <DialogDescription>
-            Dompet, transaksi, anggaran, tabungan, hutang/piutang, dan langganan akan dihapus
-            permanen. Akunmu tetap aktif.
+            Dompet, transaksi, anggaran, tabungan, hutang/piutang, langganan, dan daftar belanja
+            akan dihapus permanen. Akunmu tetap aktif.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

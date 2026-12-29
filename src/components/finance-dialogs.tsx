@@ -632,18 +632,24 @@ export function TransactionDialog({
             Saldo dompet akan diperbarui langsung setelah transaksi tersimpan.
           </DialogDescription>
         </DialogHeader>
-        <SegmentedControl
-          ariaLabel="Jenis transaksi"
-          className="grid grid-cols-3"
-          itemClassName="w-full px-2"
-          onChange={setType}
-          options={[
-            { label: "Pengeluaran", value: "expense" },
-            { label: "Pemasukan", value: "income" },
-            { label: "Transfer", value: "transfer" },
-          ]}
-          value={type}
-        />
+        {transaction?.shopping_item_id ? (
+          <p className="rounded-xl bg-secondary p-3 text-sm">
+            Pengeluaran dari daftar belanja, jadi jenisnya tidak bisa diganti.
+          </p>
+        ) : (
+          <SegmentedControl
+            ariaLabel="Jenis transaksi"
+            className="grid grid-cols-3"
+            itemClassName="w-full px-2"
+            onChange={setType}
+            options={[
+              { label: "Pengeluaran", value: "expense" },
+              { label: "Pemasukan", value: "income" },
+              { label: "Transfer", value: "transfer" },
+            ]}
+            value={type}
+          />
+        )}
         <form className="grid gap-5" id={formId} onSubmit={submit}>
           <div className="grid gap-2">
             <FormField label="Nominal">

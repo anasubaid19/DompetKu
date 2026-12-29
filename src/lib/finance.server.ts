@@ -17,6 +17,7 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
       budgets: 0,
       savings: 0,
       subscriptions: 0,
+      shoppingItems: 0,
     },
     skipped: { transactions: 0 },
   }
@@ -65,7 +66,9 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
     : null
 
   const restore = db.transaction(() => {
+    const expenseIds = new Map<string, string>()
     for (const table of [
+      "shopping_items",
       "subscriptions",
       "savings",
       "budgets",
@@ -103,10 +106,12 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
         summary.skipped.transactions += 1
         continue
       }
+      const transactionId = crypto.randomUUID()
+      if (item.type === "expense") expenseIds.set(item.id, transactionId)
       db.query(
         `INSERT INTO transactions (id, user_id, type, amount, fee, wallet_id, target_wallet_id, category_id, description, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
-        crypto.randomUUID(),
+        transactionId,
         userId,
         item.type,
         positiveMoney(item.amount),
@@ -175,6 +180,25 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
         item.direction === "income" ? "income" : "expense",
       )
       summary.imported.subscriptions += 1
+    }
+    for (const item of parsed.shoppingItems ?? []) {
+      const transactionId = item.transaction_id
+        ? (expenseIds.get(item.transaction_id) ?? null)
+        : null
+      // One transaction belongs to one item, so a repeated link in the file is dropped.
+      if (item.transaction_id) expenseIds.delete(item.transaction_id)
+      db.query(
+        "INSERT INTO shopping_items (id, user_id, name, planned_amount, wallet_id, category_id, transaction_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).run(
+        crypto.randomUUID(),
+        userId,
+        requiredText(item.name, "Nama barang", 80),
+        item.planned_amount ? positiveMoney(item.planned_amount, "Perkiraan harga") : null,
+        item.wallet_id ? (walletIds.get(item.wallet_id) ?? null) : null,
+        item.category_id ? (categoryIds.get(item.category_id) ?? null) : null,
+        transactionId,
+      )
+      summary.imported.shoppingItems += 1
     }
     if (settings) {
       db.query(

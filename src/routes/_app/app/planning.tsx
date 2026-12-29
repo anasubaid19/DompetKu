@@ -27,6 +27,8 @@ import {
 import { FormField } from "@/components/form-field"
 import { MoneyInput } from "@/components/money-input"
 import { PageHeader } from "@/components/page-header"
+import { SectionHeading } from "@/components/section-heading"
+import { ShoppingList } from "@/components/shopping-list"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -80,6 +82,7 @@ import { cn, cycleRange, daysUntil, formatMoney, parseNumberInput, today } from 
 const PLANNING_TABS = [
   { label: "Anggaran", value: "budget" },
   { label: "Tabungan", value: "saving" },
+  { label: "Belanja", value: "shopping" },
   { label: "Hutang & piutang", value: "debt" },
   { label: "Rutin", value: "subscription" },
 ] as const
@@ -143,7 +146,7 @@ function PlanningPage() {
   return (
     <div className="grid grid-cols-1 gap-6">
       <PageHeader
-        description="Atur batas pengeluaran, target tabungan, hutang, dan langganan."
+        description="Atur batas pengeluaran, target tabungan, belanja, hutang, dan langganan."
         eyebrow="Rencana finansial"
         title="Atur rencana keuanganmu."
       />
@@ -164,7 +167,7 @@ function PlanningPage() {
 
       <SegmentedControl
         ariaLabel="Bagian perencanaan"
-        className="w-full max-[389px]:grid max-[389px]:grid-cols-2 sm:w-fit"
+        className="w-full max-sm:grid max-sm:grid-cols-6 max-sm:[&>*]:col-span-2 max-sm:[&>*:nth-child(n+4)]:col-span-3 sm:w-fit"
         itemClassName="flex-auto px-2 sm:px-3"
         onChange={setTab}
         options={PLANNING_TABS}
@@ -330,6 +333,8 @@ function PlanningPage() {
           </div>
         </section>
       )}
+
+      {tab === "shopping" && <ShoppingList data={data} money={money} query={q} />}
 
       {tab === "saving" && (
         <section className="grid grid-cols-1 gap-4">
@@ -1856,25 +1861,5 @@ function PaySubscriptionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function SectionHeading({
-  title,
-  description,
-  action,
-}: {
-  title: string
-  description: string
-  action: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h2 className="text-subtitle">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
-      {action}
-    </div>
   )
 }

@@ -339,8 +339,13 @@ function DeleteTransactionDialog({ transaction }: { transaction: FinanceTransact
                 categoryId: transaction.category_id ?? "",
                 description: transaction.description,
                 date: transaction.transaction_date,
+                shoppingItemId: transaction.shopping_item_id,
               },
-            }).then(() => router.invalidate())
+            })
+              .then(() => router.invalidate())
+              .catch((error) => {
+                toast.error(error instanceof Error ? error.message : "Transaksi gagal dipulihkan")
+              })
           },
         },
       })
