@@ -310,7 +310,7 @@ function DashboardPage() {
           </div>
           <Button
             aria-label="Tutup peringatan"
-            className="absolute right-2 top-2 size-11 text-muted-foreground"
+            className="absolute right-2 top-2 size-11 rounded-2xl text-muted-foreground"
             onClick={() => setHealthDismissed(true)}
             size="icon"
             variant="ghost"
