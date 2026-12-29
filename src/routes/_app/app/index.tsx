@@ -5,13 +5,15 @@ import {
   ArrowUpRight01Icon,
   CalendarDaysIcon,
   CalendarRangeIcon,
+  Cancel01Icon,
+  ChevronRightIcon,
   HandshakeIcon,
   Invoice01Icon,
   TransactionHistoryIcon,
   UserIcon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
@@ -25,6 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { WalletDeck } from "@/components/wallet-deck"
+import { useHideOnScroll } from "@/hooks/use-hide-on-scroll"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
 import { assessFinancialHealth, type HealthStatus } from "@/lib/health"
 import {
@@ -81,11 +84,47 @@ const healthTone: Record<HealthStatus, { box: string; badge: string }> = {
   data_belum_cukup: { box: "border-border bg-muted/40", badge: "bg-muted text-muted-foreground" },
 }
 
+function AttentionRow({
+  detail,
+  icon,
+  tab,
+  title,
+  tone,
+}: {
+  detail: string
+  icon: IconSvgElement
+  tab: "debt" | "subscription"
+  title: string
+  tone: string
+}) {
+  return (
+    <Link
+      className="flex items-center gap-3 rounded-2xl p-2 outline-none transition-colors hover:bg-secondary/55 focus-visible:ring-2 focus-visible:ring-ring"
+      search={{ tab }}
+      to="/app/planning"
+    >
+      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tone)}>
+        <HugeiconsIcon icon={icon} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="text-caption mt-0.5 block">{detail}</span>
+      </span>
+      <HugeiconsIcon
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground"
+        icon={ChevronRightIcon}
+      />
+    </Link>
+  )
+}
+
 function DashboardPage() {
   const data = Route.useLoaderData()
   const [chartRange, setChartRange] = useState<"cycle" | "weekly">("cycle")
   const [healthExpanded, setHealthExpanded] = useState(false)
   const [healthDismissed, setHealthDismissed] = useState(false)
+  const fabHidden = useHideOnScroll()
   const currency = data.settings.currency
   const cycle = cycleRange(data.settings)
   const periodTransactions = data.transactions.filter(
@@ -187,18 +226,16 @@ function DashboardPage() {
   const hasCurrentCycleData = currentCycle.masuk > 0 || currentCycle.keluar > 0
 
   return (
-    <div className="grid grid-cols-1 gap-5 pb-14 lg:pb-0">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader
         action={
           <div className="hidden gap-2 lg:flex">
             <WalletDialog />
-            <div className="hidden lg:block">
-              <TransactionDialog
-                categories={data.categories}
-                recentTransactions={data.transactions}
-                wallets={data.wallets}
-              />
-            </div>
+            <TransactionDialog
+              categories={data.categories}
+              recentTransactions={data.transactions}
+              wallets={data.wallets}
+            />
           </div>
         }
         description="Saldo, pemasukan, dan pengeluaran siklus ini."
@@ -209,7 +246,7 @@ function DashboardPage() {
       {data.wallets.length === 0 && (
         <Card className="border border-primary/15 bg-primary/[0.04]">
           <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
+            <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
               <HugeiconsIcon icon={Wallet01Icon} className="size-5" />
             </span>
             <div className="flex-1">
@@ -223,8 +260,12 @@ function DashboardPage() {
         </Card>
       )}
 
+      {data.wallets.length > 0 && (
+        <WalletDeck balance={balance} currency={currency} hidden={hide} wallets={data.wallets} />
+      )}
+
       <Card>
-        <CardContent className="grid gap-3 p-4 sm:p-5">
+        <CardContent>
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0 rounded-xl bg-secondary/40 p-3">
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -252,34 +293,32 @@ function DashboardPage() {
         <section
           aria-labelledby="health-heading"
           className={cn(
-            "grid gap-2 rounded-2xl border px-4 py-3 text-sm",
+            "relative grid gap-2 rounded-3xl border p-4 text-sm",
             healthTone[health.status].box,
           )}
         >
-          <div className="flex items-start gap-2">
-            <h2 className="flex-1 font-semibold leading-tight" id="health-heading">
+          <div className="pr-10">
+            <h2 className="font-semibold leading-tight" id="health-heading">
               {health.headline}
             </h2>
-            <button
-              aria-label="Tutup"
-              className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              onClick={() => setHealthDismissed(true)}
-              type="button"
-            >
-              <span aria-hidden className="text-lg leading-none">
-                ×
-              </span>
-            </button>
+            {health.reasons.length > 0 && (
+              <p className="mt-1 text-muted-foreground">{health.reasons[0]}</p>
+            )}
           </div>
+          <Button
+            aria-label="Tutup peringatan"
+            className="absolute right-2 top-2 size-11 text-muted-foreground"
+            onClick={() => setHealthDismissed(true)}
+            size="icon"
+            variant="ghost"
+          >
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </Button>
 
-          {health.reasons.length > 0 && (
-            <p className="line-clamp-2 text-muted-foreground">{health.reasons[0]}</p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-5">
             {health.nextStep && (
               <Link
-                className="w-fit font-medium text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
                 to={health.nextStep.to}
               >
                 {health.nextStep.label}
@@ -287,7 +326,8 @@ function DashboardPage() {
             )}
             {health.metrics.length > 0 && (
               <button
-                className="w-fit text-xs font-medium text-primary underline-offset-4 hover:underline"
+                aria-expanded={healthExpanded}
+                className="inline-flex min-h-11 items-center font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                 onClick={() => setHealthExpanded((value) => !value)}
                 type="button"
               >
@@ -333,6 +373,34 @@ function DashboardPage() {
             </>
           )}
         </section>
+      )}
+
+      {(overdueDebts.length > 0 || dueSubscriptions.length > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Perlu perhatian</CardTitle>
+          </CardHeader>
+          <CardContent className="grid p-2">
+            {overdueDebts.length > 0 && (
+              <AttentionRow
+                detail="Tinjau sebelum menumpuk."
+                icon={UserIcon}
+                tab="debt"
+                title={`${overdueDebts.length} kewajiban lewat jatuh tempo`}
+                tone="bg-destructive/10 text-destructive"
+              />
+            )}
+            {dueSubscriptions.length > 0 && (
+              <AttentionRow
+                detail="Dalam 7 hari ke depan atau sudah lewat."
+                icon={Invoice01Icon}
+                tab="subscription"
+                title={`${dueSubscriptions.length} catatan rutin jatuh tempo`}
+                tone="bg-warning/12 text-warning"
+              />
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <Card>
@@ -385,28 +453,29 @@ function DashboardPage() {
                 </span>
                 <div className="min-w-0">
                   <p
-                    className="truncate text-sm font-medium"
+                    className="line-clamp-2 break-words text-sm font-medium"
                     title={item.description || item.category_name || "Transfer dompet"}
                   >
                     {item.description || item.category_name || "Transfer dompet"}
                   </p>
-                  <p className="text-caption mt-1 truncate">
+                  <p className="text-caption mt-1 break-words">
                     {category?.name ?? TRANSACTION_TYPE_LABELS[item.type]}
-                    {wallet ? ` • ${wallet.name}` : ""}
+                    {wallet ? ` · ${wallet.name}` : ""}
                     {targetWallet ? ` → ${targetWallet.name}` : ""}
-                    {" · "}
-                    {formatRelativeDate(item.transaction_date)}
                   </p>
                 </div>
-                <p
-                  className={cn(
-                    "min-w-0 text-sm font-semibold tabular-nums break-words text-right",
-                    item.type === "income" && "text-success",
-                    item.type === "expense" && "text-destructive",
-                  )}
-                >
-                  {formatTransactionAmount(item.type, item.amount, currency, hide)}
-                </p>
+                <div className="text-right">
+                  <p
+                    className={cn(
+                      "text-sm font-semibold tabular-nums",
+                      item.type === "income" && "text-success",
+                      item.type === "expense" && "text-destructive",
+                    )}
+                  >
+                    {formatTransactionAmount(item.type, item.amount, currency, hide)}
+                  </p>
+                  <p className="text-caption mt-1">{formatRelativeDate(item.transaction_date)}</p>
+                </div>
               </div>
             )
           })}
@@ -430,48 +499,6 @@ function DashboardPage() {
           )}
         </CardContent>
       </Card>
-
-      {overdueDebts.length > 0 && (
-        <Card className="border border-destructive/20 bg-destructive/[0.04]">
-          <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-destructive/10 text-destructive">
-              <HugeiconsIcon icon={UserIcon} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold">
-                {overdueDebts.length} kewajiban sudah lewat jatuh tempo
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Tinjau hutang & piutang agar tidak menumpuk.
-              </p>
-            </div>
-            <Button render={<Link to="/app/planning" />} size="sm" variant="outline">
-              Lihat di Rencana
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {dueSubscriptions.length > 0 && (
-        <Card className="border border-warning/25 bg-warning/[0.05]">
-          <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-warning/12 text-warning">
-              <HugeiconsIcon icon={Invoice01Icon} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold">
-                {dueSubscriptions.length} pembayaran rutin mendekati jatuh tempo
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Termasuk yang sudah lewat. Bayar dari Rencana sebelum menumpuk.
-              </p>
-            </div>
-            <Button render={<Link to="/app/planning" />} size="sm" variant="outline">
-              Lihat di Rencana
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       {budgetAlerts.length > 0 && (
         <Card>
@@ -529,10 +556,10 @@ function DashboardPage() {
 
       {activeDebts.length > 0 && (
         <Card>
-          <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <CardContent className="flex items-start gap-4 sm:items-center">
             <span
               className={cn(
-                "grid size-11 shrink-0 place-items-center rounded-2xl",
+                "hidden size-11 shrink-0 place-items-center rounded-xl sm:grid",
                 outstanding("hutang") > balance
                   ? "bg-destructive/10 text-destructive"
                   : "bg-secondary text-muted-foreground",
@@ -542,33 +569,38 @@ function DashboardPage() {
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-semibold">Kewajiban aktif</h2>
-              <p className="mt-1 text-xl font-semibold tabular-nums break-words">
-                <span className="text-muted-foreground text-sm font-normal">Net worth </span>
-                {money(netWorth)}
-              </p>
+              <p className="mt-1 text-sm text-muted-foreground">Kekayaan bersih</p>
+              <p className="text-xl font-semibold tabular-nums break-words">{money(netWorth)}</p>
               <p className="text-caption mt-1 tabular-nums">
                 Hutang {money(outstanding("hutang"))} · Piutang {money(outstanding("piutang"))}
               </p>
               {outstanding("hutang") > balance && (
                 <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-destructive">
                   <HugeiconsIcon icon={Invoice01Icon} className="size-3.5" />
-                  Utang melebihi saldo
+                  Hutang melebihi saldo
                 </p>
               )}
             </div>
-            <Button render={<Link to="/app/planning" />} size="sm" variant="outline">
-              Lihat di Rencana
+            <Button
+              aria-label="Lihat kewajiban di Rencana"
+              render={<Link search={{ tab: "debt" }} to="/app/planning" />}
+              size="sm"
+              variant="outline"
+            >
+              Lihat
             </Button>
           </CardContent>
         </Card>
       )}
 
       {data.wallets.length > 0 && (
-        <WalletDeck balance={balance} currency={currency} hidden={hide} wallets={data.wallets} />
-      )}
-
-      {data.wallets.length > 0 && (
-        <div className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-40 lg:hidden">
+        <div
+          className={cn(
+            "fixed right-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-40 transition-[translate,opacity] duration-normal lg:hidden",
+            fabHidden &&
+              "not-focus-within:pointer-events-none not-focus-within:translate-y-4 not-focus-within:opacity-0",
+          )}
+        >
           <TransactionDialog
             categories={data.categories}
             fab

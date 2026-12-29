@@ -36,6 +36,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogFooterActions,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -76,7 +77,19 @@ import {
 } from "@/lib/finance.functions"
 import { cn, cycleRange, daysUntil, formatMoney, parseNumberInput, today } from "@/lib/utils"
 
+const PLANNING_TABS = [
+  { label: "Anggaran", value: "budget" },
+  { label: "Tabungan", value: "saving" },
+  { label: "Hutang & piutang", value: "debt" },
+  { label: "Rutin", value: "subscription" },
+] as const
+
+type PlanningTab = (typeof PLANNING_TABS)[number]["value"]
+
 export const Route = createFileRoute("/_app/app/planning")({
+  validateSearch: (search: Record<string, unknown>): { tab?: PlanningTab } => ({
+    tab: PLANNING_TABS.find((option) => option.value === search.tab)?.value,
+  }),
   head: () => ({ meta: [{ title: "Rencana · DompetKu" }] }),
   loader: () => getFinanceData(),
   component: PlanningPage,
@@ -84,7 +97,7 @@ export const Route = createFileRoute("/_app/app/planning")({
 
 function PlanningPage() {
   const data = Route.useLoaderData()
-  const [tab, setTab] = useState<"budget" | "saving" | "debt" | "subscription">("budget")
+  const [tab, setTab] = useState<PlanningTab>(Route.useSearch().tab ?? "budget")
   const [query, setQuery] = useState("")
   const money = (value: number) =>
     data.settings.hide_balance ? "••••••" : formatMoney(value, data.settings.currency)
@@ -144,21 +157,17 @@ function PlanningPage() {
           aria-label="Cari rencana"
           className="pl-10"
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cari anggaran, target, atau kontak…"
+          placeholder="Cari rencana"
           value={query}
         />
       </div>
 
       <SegmentedControl
         ariaLabel="Bagian perencanaan"
-        className="w-full overflow-x-auto sm:w-fit"
+        className="w-full max-[389px]:grid max-[389px]:grid-cols-2 sm:w-fit"
+        itemClassName="flex-auto px-2 sm:px-3"
         onChange={setTab}
-        options={[
-          { label: "Anggaran", value: "budget" },
-          { label: "Tabungan", value: "saving" },
-          { label: "Hutang & piutang", value: "debt" },
-          { label: "Rutin", value: "subscription" },
-        ]}
+        options={PLANNING_TABS}
         value={tab}
       />
 
@@ -250,6 +259,7 @@ function PlanningPage() {
                   button="Atur batas dompet"
                   description="Batasi pengeluaran dari dompet tertentu per siklus."
                   title="Anggaran per dompet"
+                  variant="outline"
                 >
                   {(close) => <WalletBudgetForm close={close} wallets={data.wallets} />}
                 </PlanningDialog>
@@ -354,7 +364,7 @@ function PlanningPage() {
                         {wallet ? <WalletLabel wallet={wallet} /> : "Belum terhubung ke dompet"}
                       </CardDescription>
                     </div>
-                    <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                       <HugeiconsIcon icon={MoneySavingJarIcon} />
                     </span>
                   </CardHeader>
@@ -378,6 +388,7 @@ function PlanningPage() {
                             button="Isi / tarik"
                             description="Pindahkan dana antara dompet harian dan target ini."
                             title={`Kelola ${saving.name}`}
+                            variant="outline"
                           >
                             {(close) => (
                               <SavingFundsForm
@@ -507,7 +518,7 @@ function PlanningPage() {
                     </div>
                     <span
                       className={cn(
-                        "grid size-10 place-items-center rounded-2xl",
+                        "grid size-10 place-items-center rounded-xl",
                         subscription.direction === "income"
                           ? "bg-success/10 text-success"
                           : "bg-warning/12 text-warning",
@@ -559,17 +570,19 @@ function PlanningDialog({
   button,
   title,
   description,
+  variant = "default",
   children,
 }: {
   button: string
   title: string
   description: string
+  variant?: "default" | "outline"
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button variant={variant} />}>
         <HugeiconsIcon icon={Add01Icon} /> {button}
       </DialogTrigger>
       <DialogContent>
@@ -823,7 +836,7 @@ function DebtForm({ close, wallets }: { close: () => void; wallets: Wallet[] }) 
             wallets={wallets}
           />
           {movement && (
-            <p className="rounded-2xl bg-secondary/60 px-3 py-2 text-sm tabular-nums">{movement}</p>
+            <p className="rounded-xl bg-secondary/60 px-3 py-2 text-sm tabular-nums">{movement}</p>
           )}
         </div>
       </FormField>
@@ -928,7 +941,7 @@ function DebtDialog({
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <span
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-2xl",
+              "grid size-11 shrink-0 place-items-center rounded-xl",
               debt.type === "piutang"
                 ? "bg-success/10 text-success"
                 : "bg-destructive/10 text-destructive",
@@ -1021,7 +1034,7 @@ function DebtDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex items-end justify-between gap-3 rounded-2xl bg-secondary/60 p-4">
+            <div className="flex items-end justify-between gap-3 rounded-xl bg-secondary/60 p-4">
               <div>
                 <p className="text-caption">Sisa kewajiban</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums">{money(remaining)}</p>
@@ -1065,7 +1078,7 @@ function DebtDialog({
                 <p className="text-label">Riwayat pembayaran</p>
                 {payments.map((item) => (
                   <div
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-secondary/55 px-3 py-2 text-sm"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-secondary/55 px-3 py-2 text-sm"
                     key={item.id}
                   >
                     <div className="min-w-0">
@@ -1190,7 +1203,7 @@ function DebtDialog({
                 id={`debt-settle-${debt.id}`}
                 success="Kewajiban dilunasi dan saldo dompet diperbarui"
               >
-                <div className="flex items-end justify-between gap-3 rounded-2xl bg-secondary/60 p-4">
+                <div className="flex items-end justify-between gap-3 rounded-xl bg-secondary/60 p-4">
                   <div>
                     <p className="text-caption">Dibayar lunas</p>
                     <p className="mt-1 text-xl font-semibold tabular-nums">{money(remaining)}</p>
@@ -1502,7 +1515,7 @@ function SavingEditDialog({ saving, wallets }: { saving: Saving; wallets: Wallet
                 <Input defaultValue={saving.target_date ?? ""} name="date" type="date" />
               </FormField>
             </form>
-            <DialogFooter className="sm:justify-between">
+            <DialogFooter className="max-sm:flex-col-reverse sm:justify-between">
               <Button
                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 disabled={pending}
@@ -1512,12 +1525,12 @@ function SavingEditDialog({ saving, wallets }: { saving: Saving; wallets: Wallet
                 <HugeiconsIcon icon={Delete02Icon} />
                 Hapus target
               </Button>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <DialogFooterActions>
                 <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
                 <Button disabled={pending} form={formId} type="submit">
                   {pending ? "Menyimpan…" : "Simpan perubahan"}
                 </Button>
-              </div>
+              </DialogFooterActions>
             </DialogFooter>
           </>
         )}
@@ -1706,7 +1719,7 @@ function SubscriptionEditDialog({
                 </FormField>
               </div>
             </form>
-            <DialogFooter className="sm:justify-between">
+            <DialogFooter className="max-sm:flex-col-reverse sm:justify-between">
               <Button
                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 disabled={pending}
@@ -1716,12 +1729,12 @@ function SubscriptionEditDialog({
                 <HugeiconsIcon icon={Delete02Icon} />
                 Hapus langganan
               </Button>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <DialogFooterActions>
                 <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
                 <Button disabled={pending} form={formId} type="submit">
                   {pending ? "Menyimpan…" : "Simpan perubahan"}
                 </Button>
-              </div>
+              </DialogFooterActions>
             </DialogFooter>
           </>
         )}
@@ -1812,7 +1825,7 @@ function PaySubscriptionDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-5" id={formId} onSubmit={submit}>
-          <div className="flex items-end justify-between gap-3 rounded-2xl bg-secondary/60 p-4">
+          <div className="flex items-end justify-between gap-3 rounded-xl bg-secondary/60 p-4">
             <div>
               <p className="text-caption">{income ? "Nominal diterima" : "Nominal dibayar"}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums">

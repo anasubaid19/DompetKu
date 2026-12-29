@@ -188,7 +188,7 @@ function ReportsPage() {
         />
         <ReportStat
           icon={Wallet01Icon}
-          label="Kekayaan bersih"
+          label="Total saldo"
           tone="text-primary"
           value={money(netWorth)}
         />
@@ -421,8 +421,10 @@ function ReportsPage() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Tren kekayaan bersih</CardTitle>
-            <CardDescription>Perkiraan saldo total di akhir tiap siklus.</CardDescription>
+            <CardTitle>Tren total saldo</CardTitle>
+            <CardDescription>
+              Perkiraan di akhir tiap siklus, belum termasuk hutang dan piutang.
+            </CardDescription>
           </div>
           <Badge>Perkiraan</Badge>
         </CardHeader>
@@ -430,7 +432,7 @@ function ReportsPage() {
           {hasNetWorth ? (
             <div
               aria-describedby="net-worth-summary"
-              aria-label="Grafik tren kekayaan bersih enam siklus terakhir"
+              aria-label="Grafik tren total saldo enam siklus terakhir"
               className="flex h-64 w-full min-w-0 flex-col"
               role="img"
             >
@@ -473,7 +475,7 @@ function ReportsPage() {
                       dataKey="kekayaan"
                       fill="url(#netWorth)"
                       isAnimationActive={false}
-                      name="Kekayaan bersih"
+                      name="Total saldo"
                       stroke="var(--chart-1)"
                       strokeWidth={2}
                       type="monotone"
@@ -484,7 +486,7 @@ function ReportsPage() {
             </div>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Belum ada data kekayaan bersih.
+              Belum ada saldo untuk ditampilkan.
             </p>
           )}
         </CardContent>
@@ -525,11 +527,13 @@ function ReportStat({
       <CardContent className="flex items-start justify-between">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-3 text-2xl font-semibold tracking-[-0.04em] tabular-nums break-words">
+          <p className="mt-3 text-2xl font-semibold tracking-[-0.04em] tabular-nums break-words md:max-lg:text-lg">
             {value}
           </p>
         </div>
-        <span className={`grid size-10 place-items-center rounded-2xl bg-secondary ${tone}`}>
+        <span
+          className={`grid size-10 shrink-0 place-items-center rounded-xl bg-secondary ${tone}`}
+        >
           <HugeiconsIcon icon={icon} />
         </span>
       </CardContent>

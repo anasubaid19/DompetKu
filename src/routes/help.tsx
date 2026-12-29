@@ -114,7 +114,7 @@ function HelpPage() {
       <main>
         <section className="relative border-b">
           <div className="relative mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-24 lg:px-9">
-            <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
               <HugeiconsIcon icon={BookOpen01Icon} />
             </span>
             <p className="text-caption mt-8 uppercase tracking-[0.16em]">Tutorial & FAQ</p>
@@ -161,7 +161,7 @@ function HelpPage() {
                         {guide.title}
                       </h2>
                     </div>
-                    <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
                       <HugeiconsIcon icon={guide.icon} />
                     </span>
                   </div>
@@ -225,13 +225,13 @@ function HelpPage() {
                   aria-hidden
                   className="hidden border-t bg-secondary/45 p-6 lg:block lg:border-l lg:border-t-0 sm:p-9"
                 >
-                  <div className="mx-auto max-w-[310px] rounded-[2rem] border-[6px] border-foreground bg-background p-4 shadow-xl">
+                  <div className="mx-auto max-w-[310px] rounded-[2.625rem] border-[6px] border-foreground bg-background p-4 shadow-xl">
                     <div className="mx-auto mb-5 h-1.5 w-16 rounded-full bg-foreground/15" />
                     <p className="text-xs font-medium uppercase text-muted-foreground">
                       DompetKu / Panduan
                     </p>
-                    <div className="mt-4 rounded-3xl bg-card p-5 ring-1 ring-foreground/6">
-                      <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
+                    <div className="mt-4 rounded-2xl bg-card p-3 ring-1 ring-foreground/6">
+                      <span className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground">
                         <HugeiconsIcon className="size-5" icon={guide.icon} />
                       </span>
                       <p className="mt-6 text-xs font-medium text-primary">
@@ -239,12 +239,12 @@ function HelpPage() {
                       </p>
                       <p className="mt-2 font-semibold">{step[0]}</p>
                       <p className="mt-2 text-xs leading-5 text-muted-foreground">{step[1]}</p>
-                      <div className="mt-6 h-10 rounded-xl bg-primary/12 ring-1 ring-primary/15" />
+                      <div className="mt-6 h-10 rounded-lg bg-primary/12 ring-1 ring-primary/15" />
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-2">
-                      <span className="h-12 rounded-xl bg-secondary" />
-                      <span className="h-12 rounded-xl bg-primary/15" />
-                      <span className="h-12 rounded-xl bg-secondary" />
+                      <span className="h-12 rounded-2xl bg-secondary" />
+                      <span className="h-12 rounded-2xl bg-primary/15" />
+                      <span className="h-12 rounded-2xl bg-secondary" />
                     </div>
                   </div>
                 </div>

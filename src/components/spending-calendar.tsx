@@ -106,7 +106,7 @@ export function SpendingCalendar({
             <div
               aria-label={label}
               className={cn(
-                "flex aspect-square flex-col items-center justify-center rounded-lg px-0.5 text-center",
+                "flex aspect-square flex-col items-center justify-center rounded-xl px-0.5 text-center",
                 amount > 0 ? "bg-destructive/10" : "bg-secondary/40",
                 isCurrentMonth && today.getDate() === day && "ring-2 ring-primary/40",
               )}

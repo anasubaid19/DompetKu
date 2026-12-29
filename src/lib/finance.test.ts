@@ -6,10 +6,13 @@ import {
   parseBackupJson,
 } from "@/lib/finance.functions"
 import {
+  hexContrast,
+  INSTITUTION_COLORS,
   isCategoryColor,
   isCategoryIcon,
   isFinancialInstitution,
   isSeedCategory,
+  WALLET_FALLBACK_COLORS,
   walletCardFace,
 } from "@/lib/finance-options"
 import type { FinanceData, FinanceTransaction, Wallet } from "@/lib/finance-types"
@@ -499,6 +502,17 @@ test("wallet card faces use institution colors with readable ink", () => {
   expect(walletCardFace("bca", "blue").ink).toBe("#FFFFFF")
   expect(walletCardFace("kb-bukopin", "yellow").ink).toBe("#111111")
   expect(walletCardFace("wallet", "violet").from).toBe("#7C3AED")
+})
+
+test("every wallet card face keeps 4.5:1 text contrast across its gradient", () => {
+  const faces = [
+    ...Object.keys(INSTITUTION_COLORS).map((icon) => walletCardFace(icon, "")),
+    ...Object.keys(WALLET_FALLBACK_COLORS).map((color) => walletCardFace("wallet", color)),
+  ]
+  for (const face of faces) {
+    expect(hexContrast(face.from, face.ink)).toBeGreaterThanOrEqual(4.5)
+    expect(hexContrast(face.to, face.ink)).toBeGreaterThanOrEqual(4.5)
+  }
 })
 
 test("days until a due date counts calendar days", () => {

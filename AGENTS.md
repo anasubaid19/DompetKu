@@ -12,7 +12,7 @@
 ## UI Standards
 
 - Main content and desktop header use `max-w-[1200px]` with matching horizontal padding in `src/components/app-shell.tsx`.
-- The mobile bottom navigation is an icon-only dock (no text labels): a floating frosted tray of 44px tiles, active tile filled with `primary`, hover lift only on `pointer-fine` devices, and `aria-label` + `aria-current` per link.
+- The mobile bottom navigation is a labelled dock: a floating frosted tray of 48px-high tiles with an icon and an 11px label, active tile filled with `primary`, hover lift only on `pointer-fine` devices, and `aria-label` + `aria-current` per link.
 - Use `PageHeader` from `src/components/page-header.tsx` on app pages.
 - Default inputs, selects, and primary buttons are 44px high (`h-11`) with `rounded-xl`.
 - Use `Select` from `src/components/ui/select.tsx`; it owns the custom chevron and normalized native appearance.
@@ -22,7 +22,18 @@
 - Money meaning is fixed: income uses `var(--success)` and expenses use `var(--destructive)` in charts, legends, and KPI icons. `categoryChartColor()` stays reserved for categorical marks (donut slices, per-category progress bars).
 - Preserve keyboard focus styles, semantic labels, 44px coarse-pointer targets, and mobile bottom-navigation clearance.
 
+- Nested corners are concentric: inner radius = outer radius − gap. The scale in `src/styles.css` (`lg` 8, `xl` 12, `2xl` 20, `3xl` 28, `4xl` 32) is built for this: a `3xl` card with `p-4` takes `xl` children, a `2xl` dock with `p-2` takes `xl` tiles, an `xl` tray with `p-1` takes `lg` segments. Past 24px of gap, treat the layers as separate surfaces.
+- `text-caption` and the other custom `text-*` utilities must not go through `cn()` next to a text color: `twMerge` reads them as colors and drops them.
+
 ## Current State
+
+Completed on 2026-12-29 (mobile UI audit fixes + concentric radii):
+
+- Radius scale rebuilt so nested surfaces are concentric, then applied across cards, dock, segmented controls, dialogs, auth, landing, and help.
+- Ringkasan: the wallet deck comes first (`CARD_H 96`, `PEEK 36`, `POCKET_H 112`, max four cards, ink picked for ≥4.5:1 contrast and covered by a test); overdue items sit in one "Perlu perhatian" card that opens the right Rencana tab through `?tab=`; the FAB hides on scroll down (`src/hooks/use-hide-on-scroll.ts`) and stays visible on focus.
+- Daftar dompet: deleting moved into the edit dialog with confirmation and undo; bank logos sit on a white tile in both themes (`WalletLogo onWhite`).
+- Transaksi: cycle-specific empty state with "Lihat semua periode", sticky date headers, two-column tabs below 390px. Dialog footers are one row on mobile.
+- Verification: `check` ✓, `typecheck` ✓, `bun test` 28 passed ✓, `build` ✓; browser QA at 320/390 (light and dark) and 768/1440 (light) on a scratch database, zero horizontal overflow. Not tested: a physical phone, Safari/Firefox, or a screen reader.
 
 Completed on 2026-10-28 (home restructure + a11y polish):
 
@@ -144,7 +155,7 @@ bun test
 bun run build
 ```
 
-Latest result: all commands passed; tests reported 27 passed, 0 failed, and 91 assertions.
+Latest result: all commands passed; tests reported 28 passed, 0 failed, and 152 assertions.
 
 For UI changes, also inspect desktop and mobile layouts in both themes, including dialogs and the fixed mobile navigation.
 

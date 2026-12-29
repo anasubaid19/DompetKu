@@ -26,7 +26,7 @@ export function categoryChartColor(value: string | undefined) {
   )
 }
 
-const WALLET_FALLBACK_COLORS: Record<string, string> = {
+export const WALLET_FALLBACK_COLORS: Record<string, string> = {
   violet: "#7C3AED",
   blue: "#2563EB",
   green: "#059669",
@@ -37,7 +37,7 @@ const WALLET_FALLBACK_COLORS: Record<string, string> = {
   yellow: "#D97706",
 }
 
-const INSTITUTION_COLORS: Record<string, string> = {
+export const INSTITUTION_COLORS: Record<string, string> = {
   bca: "#0060AF",
   mandiri: "#003D79",
   bri: "#00529C",
@@ -80,13 +80,25 @@ function hexLuminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+export function hexContrast(a: string, b: string) {
+  const [dark, light] = [hexLuminance(a), hexLuminance(b)].sort((x, y) => x - y)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+const LIGHT_INK = "#FFFFFF"
+const DARK_INK = "#111111"
+const MIN_TEXT_CONTRAST = 4.5
+
 export function walletCardFace(icon: string, color: string) {
   const base = INSTITUTION_COLORS[icon] ?? WALLET_FALLBACK_COLORS[color] ?? "#7C3AED"
-  return {
-    from: base,
-    to: shadeHex(base, 0.68),
-    ink: hexLuminance(base) > 0.55 ? "#111111" : "#FFFFFF",
+  if (hexContrast(base, LIGHT_INK) >= MIN_TEXT_CONTRAST) {
+    return { from: base, to: shadeHex(base, 0.68), ink: LIGHT_INK }
   }
+  if (hexContrast(base, DARK_INK) >= MIN_TEXT_CONTRAST) {
+    return { from: base, to: shadeHex(base, 1.2), ink: DARK_INK }
+  }
+  // Mid-tone brands fail with both inks, so darken slightly for white text.
+  return { from: shadeHex(base, 0.94), to: shadeHex(base, 0.68), ink: LIGHT_INK }
 }
 
 export const SEED_CATEGORIES = [

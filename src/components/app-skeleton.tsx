@@ -18,7 +18,7 @@ export function AppSkeleton() {
         className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r bg-sidebar/88 px-3 py-4 lg:flex"
       >
         <div className="mb-7 flex items-center gap-3 px-2">
-          <Bone className="size-10 rounded-2xl" />
+          <Bone className="size-10 rounded-xl" />
           <div className="grid gap-2">
             <Bone className="h-3.5 w-24" />
             <Bone className="h-2.5 w-16" />

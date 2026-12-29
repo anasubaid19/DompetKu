@@ -47,9 +47,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         aria-hidden
         className="absolute left-1/2 top-[-18rem] size-[34rem] -translate-x-1/2 rounded-full bg-primary/12 blur-3xl"
       />
-      <section className="relative w-full max-w-md rounded-4xl bg-card p-6 shadow-xl ring-1 ring-foreground/6 sm:p-8">
+      <section className="relative w-full max-w-md rounded-4xl bg-card p-5 shadow-xl ring-1 ring-foreground/6 sm:p-8">
         <Link className="mb-8 inline-flex items-center gap-2.5" to="/">
-          <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
             <HugeiconsIcon icon={Wallet01Icon} className="size-5" />
           </span>
           <span className="font-semibold tracking-[-0.03em]">DompetKu</span>

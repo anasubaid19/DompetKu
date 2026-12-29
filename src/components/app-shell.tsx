@@ -74,7 +74,7 @@ export function AppShell({
       </a>
       <aside className="translucent fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-sidebar/88 px-3 py-4 backdrop-blur-xl lg:flex">
         <Link className="mb-7 flex items-center gap-3 px-2" to="/app">
-          <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
             <HugeiconsIcon icon={Wallet01Icon} className="size-5" />
           </span>
           <span>
@@ -118,6 +118,7 @@ export function AppShell({
             </div>
             <Button
               aria-label="Keluar"
+              className="rounded-lg"
               disabled={signingOut}
               onClick={signOut}
               size="icon"
@@ -133,10 +134,10 @@ export function AppShell({
         <header className="translucent sticky top-0 z-30 h-16 border-b bg-background/82 px-4 backdrop-blur-xl sm:px-6 lg:px-9">
           <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between">
             <Link
-              className="flex items-center gap-2 font-semibold tracking-[-0.03em] lg:hidden"
+              className="flex min-h-11 items-center gap-2 font-semibold tracking-[-0.03em] lg:hidden"
               to="/app"
             >
-              <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
                 <HugeiconsIcon icon={Wallet01Icon} className="size-4" />
               </span>
               DompetKu
@@ -149,7 +150,7 @@ export function AppShell({
         </header>
 
         <main
-          className="mx-auto min-h-[calc(100svh-4rem)] max-w-[1200px] px-4 pb-32 pt-6 sm:px-6 lg:px-9 lg:pb-10"
+          className="mx-auto min-h-[calc(100svh-4rem)] max-w-[1200px] px-4 pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] pt-6 sm:px-6 lg:px-9 lg:pb-10"
           id="main-content"
           tabIndex={-1}
         >
@@ -173,7 +174,7 @@ export function AppShell({
                 ? `${item.label}, ${dueCount} jatuh tempo`
                 : item.label
             }
-            className="group relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl shadow-md outline-none transition-[transform,background-color,color,box-shadow] duration-300 ease-entrance pointer-fine:hover:-translate-y-2 pointer-fine:hover:scale-110 focus-visible:-translate-y-2 focus-visible:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.96] motion-reduce:transform-none"
+            className="relative flex h-12 flex-auto flex-col items-center justify-center gap-1 rounded-xl outline-none transition-[transform,background-color,color,box-shadow] duration-300 ease-entrance pointer-fine:hover:-translate-y-2 pointer-fine:hover:scale-110 focus-visible:-translate-y-2 focus-visible:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.96] motion-reduce:transform-none"
             onClick={() => playClick()}
             inactiveProps={{
               className: "bg-secondary text-muted-foreground pointer-fine:hover:bg-secondary/80",
@@ -182,13 +183,9 @@ export function AppShell({
             to={item.to}
           >
             <HugeiconsIcon aria-hidden icon={item.icon} className="size-[18px]" />
-            <span className="w-full truncate text-center text-[10px] font-medium leading-none">
+            <span className="whitespace-nowrap text-[11px] font-medium leading-none">
               {item.label}
             </span>
-            <span
-              aria-hidden
-              className="absolute -bottom-0.5 size-1 rounded-full bg-primary-foreground opacity-0 transition-opacity group-aria-[current=page]:opacity-100"
-            />
             {item.to === "/app/planning" && dueCount > 0 && (
               <DueBadge
                 aria-hidden

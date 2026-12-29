@@ -20,7 +20,7 @@ export function EmptyState({
     <Card className={cn(className)}>
       <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
             <HugeiconsIcon icon={icon} />
           </span>
           <div className="min-w-0">

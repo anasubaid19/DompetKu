@@ -135,7 +135,7 @@ function LandingPage() {
                     <h3 className="text-xl font-semibold tracking-[-0.025em]">{feature.title}</h3>
                     <p className="mt-2 max-w-xl leading-7 text-muted-foreground">{feature.text}</p>
                   </div>
-                  <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
                     <HugeiconsIcon icon={feature.icon} />
                   </span>
                 </article>
@@ -154,7 +154,7 @@ function LandingPage() {
                 </div>
                 <div>
                   <p className="text-sm opacity-60">Sisa anggaran bulan ini</p>
-                  <p className="mt-3 text-5xl font-semibold tracking-[-0.06em] sm:text-6xl">
+                  <p className="mt-3 text-4xl font-semibold tracking-[-0.06em] min-[390px]:text-5xl sm:text-6xl">
                     Rp2.475.000
                   </p>
                   <div className="mt-8 h-2 overflow-hidden rounded-full bg-background/15">
@@ -198,7 +198,7 @@ function LandingPage() {
         <section className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 sm:py-28 lg:px-9">
           <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
             <div className="rounded-4xl border bg-card p-7 sm:p-10">
-              <span className="grid size-12 place-items-center rounded-2xl bg-success/10 text-success">
+              <span className="grid size-12 place-items-center rounded-xl bg-success/10 text-success">
                 <HugeiconsIcon icon={SecurityCheckIcon} />
               </span>
               <h2 className="mt-8 max-w-xl text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">
@@ -251,7 +251,7 @@ function DashboardPreview() {
     <div aria-hidden className="relative mx-auto w-full max-w-[560px] lg:ml-auto">
       <div
         aria-hidden
-        className="absolute -inset-5 -rotate-2 rounded-[2.8rem] bg-primary/12 sm:rounded-[3.3rem]"
+        className="absolute -inset-5 -rotate-2 rounded-[3.75rem] bg-primary/12 sm:rounded-[4.25rem]"
       />
       <div className="relative overflow-hidden rounded-[2.5rem] bg-card p-4 shadow-2xl shadow-primary/10 ring-1 ring-foreground/10 sm:rounded-[3rem] sm:p-6">
         <div className="flex items-center gap-2 border-b pb-4">
@@ -261,7 +261,7 @@ function DashboardPreview() {
           <span className="text-sm font-semibold">Ringkasan</span>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-3xl bg-foreground p-5 text-background sm:col-span-2">
+          <div className="rounded-[1.5rem] bg-foreground p-5 text-background sm:col-span-2">
             <p className="text-xs uppercase opacity-55">Total saldo</p>
             <p className="mt-3 text-3xl font-semibold tracking-[-0.05em]">Rp12.850.000</p>
             <div className="mt-7 flex h-20 items-end gap-2" aria-hidden>
@@ -274,11 +274,11 @@ function DashboardPreview() {
               ))}
             </div>
           </div>
-          <div className="rounded-2xl bg-success/8 p-4">
+          <div className="rounded-[1.5rem] bg-success/8 p-4">
             <p className="text-xs text-muted-foreground">Pemasukan</p>
             <p className="mt-2 font-semibold text-success">+Rp7.500.000</p>
           </div>
-          <div className="rounded-2xl bg-destructive/8 p-4">
+          <div className="rounded-[1.5rem] bg-destructive/8 p-4">
             <p className="text-xs text-muted-foreground">Pengeluaran</p>
             <p className="mt-2 font-semibold">−Rp4.175.000</p>
           </div>
