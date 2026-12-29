@@ -17,6 +17,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { createFileRoute, useRouter } from "@tanstack/react-router"
 import { type FormEvent, type ReactNode, useState } from "react"
 import { toast } from "sonner"
+import { DueBadge } from "@/components/due-badge"
 import { EmptyState } from "@/components/empty-state"
 import {
   CategoryLabel,
@@ -117,6 +118,31 @@ function PlanningPage() {
     subscription.name.toLowerCase().includes(q),
   )
 
+  // Same rule as getDueCount, so the tab counts add up to the Rencana badge.
+  const dueByTab: Partial<Record<PlanningTab, number>> = {
+    debt: data.debts.filter(
+      (debt) => debt.status === "active" && debt.due_date && daysUntil(debt.due_date) <= 7,
+    ).length,
+    subscription: data.subscriptions.filter(
+      (subscription) => subscription.active && daysUntil(subscription.next_due_date) <= 7,
+    ).length,
+  }
+  const tabOptions = PLANNING_TABS.map(({ label, value }) => {
+    const due = dueByTab[value]
+    return {
+      value,
+      label: due ? (
+        <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+          {label}
+          <DueBadge aria-hidden count={due} />
+          <span className="sr-only">, {due} jatuh tempo</span>
+        </span>
+      ) : (
+        label
+      ),
+    }
+  })
+
   const expenseByCategory = new Map<string, number>()
   for (const item of data.transactions) {
     if (
@@ -170,7 +196,7 @@ function PlanningPage() {
         className="w-full max-sm:grid max-sm:grid-cols-6 max-sm:[&>*]:col-span-2 max-sm:[&>*:nth-child(n+4)]:col-span-3 sm:w-fit"
         itemClassName="flex-auto px-2 sm:px-3"
         onChange={setTab}
-        options={PLANNING_TABS}
+        options={tabOptions}
         value={tab}
       />
 
