@@ -229,25 +229,27 @@ function DashboardPage() {
   const hasCurrentCycleData = currentCycle.masuk > 0 || currentCycle.keluar > 0
 
   return (
-    <div className="grid grid-cols-1 gap-5">
-      <PageHeader
-        action={
-          <div className="hidden gap-2 lg:flex">
-            <WalletDialog />
-            <TransactionDialog
-              categories={data.categories}
-              recentTransactions={data.transactions}
-              wallets={data.wallets}
-            />
-          </div>
-        }
-        description="Saldo, pemasukan, dan pengeluaran siklus ini."
-        eyebrow="Ringkasan"
-        title={cycle.label}
-      />
+    // Di bawah xl kedua kolom melebur (contents) dan order-* menjaga urutan versi HP.
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
+      <div className="order-1 xl:order-none xl:col-span-2">
+        <PageHeader
+          action={
+            <div className="hidden lg:flex">
+              <TransactionDialog
+                categories={data.categories}
+                recentTransactions={data.transactions}
+                wallets={data.wallets}
+              />
+            </div>
+          }
+          description="Saldo, pemasukan, dan pengeluaran siklus ini."
+          eyebrow="Ringkasan"
+          title={cycle.label}
+        />
+      </div>
 
       {data.wallets.length === 0 && (
-        <Card className="border border-primary/15 bg-primary/[0.04]">
+        <Card className="order-1 border border-primary/15 bg-primary/[0.04] xl:order-none xl:col-span-2">
           <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
               <HugeiconsIcon icon={Wallet01Icon} className="size-5" />
@@ -263,354 +265,506 @@ function DashboardPage() {
         </Card>
       )}
 
-      {data.wallets.length > 0 && (
-        <WalletDeck balance={balance} currency={currency} hidden={hide} wallets={data.wallets} />
-      )}
-
-      <Card>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0 rounded-xl bg-secondary/40 p-3">
-              <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                <HugeiconsIcon icon={ArrowDownLeft01Icon} className="size-3.5 text-success" />
-                Pemasukan
-              </p>
-              <p className="mt-1 text-base font-semibold tabular-nums break-words text-success sm:text-lg">
-                {money(income)}
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl bg-secondary/40 p-3">
-              <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5 text-destructive" />
-                Pengeluaran
-              </p>
-              <p className="mt-1 text-base font-semibold tabular-nums break-words text-destructive sm:text-lg">
-                {money(expense)}
-              </p>
-            </div>
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
+        {data.wallets.length > 0 && (
+          <div className="order-2 min-w-0">
+            <WalletDeck
+              balance={balance}
+              currency={currency}
+              hidden={hide}
+              wallets={data.wallets}
+            />
           </div>
-        </CardContent>
-      </Card>
+        )}
 
-      {!healthDismissed && (
-        <section
-          aria-labelledby="health-heading"
-          className={cn(
-            "relative grid gap-2 rounded-3xl border p-4 text-sm",
-            healthTone[health.status].box,
-          )}
-        >
-          <div className="pr-10">
-            <h2 className="font-semibold leading-tight" id="health-heading">
-              {health.headline}
-            </h2>
-            {health.reasons.length > 0 && (
-              <p className="mt-1 text-muted-foreground">{health.reasons[0]}</p>
+        <Card className="order-3">
+          <CardContent>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0 rounded-xl bg-secondary/40 p-3">
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <HugeiconsIcon icon={ArrowDownLeft01Icon} className="size-3.5 text-success" />
+                  Pemasukan
+                </p>
+                <p className="mt-1 text-base font-semibold tabular-nums break-words text-success sm:text-lg">
+                  {money(income)}
+                </p>
+              </div>
+              <div className="min-w-0 rounded-xl bg-secondary/40 p-3">
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5 text-destructive" />
+                  Pengeluaran
+                </p>
+                <p className="mt-1 text-base font-semibold tabular-nums break-words text-destructive sm:text-lg">
+                  {money(expense)}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {!healthDismissed && (
+          <section
+            aria-labelledby="health-heading"
+            className={cn(
+              "relative order-4 grid gap-2 rounded-3xl border p-4 text-sm",
+              healthTone[health.status].box,
             )}
-          </div>
-          <Button
-            aria-label="Tutup peringatan"
-            className="absolute right-2 top-2 size-11 rounded-2xl text-muted-foreground"
-            onClick={() => setHealthDismissed(true)}
-            size="icon"
-            variant="ghost"
           >
-            <HugeiconsIcon icon={Cancel01Icon} />
-          </Button>
-
-          <div className="flex flex-wrap items-center gap-x-5">
-            {health.nextStep && (
-              <Link
-                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-                to={health.nextStep.to}
-              >
-                {health.nextStep.label}
-              </Link>
-            )}
-            {health.metrics.length > 0 && (
-              <button
-                aria-expanded={healthExpanded}
-                className="inline-flex min-h-11 items-center font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                onClick={() => setHealthExpanded((value) => !value)}
-                type="button"
-              >
-                {healthExpanded ? "Sembunyikan detail" : "Lihat detail"}
-              </button>
-            )}
-          </div>
-
-          {healthExpanded && (
-            <>
-              {health.metrics.length > 0 && (
-                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {health.metrics.map((metric) => (
-                    <div
-                      key={metric.key}
-                      className="min-w-0 rounded-xl bg-background/70 px-3 py-2 ring-1 ring-foreground/5"
-                    >
-                      <dt className="text-xs text-muted-foreground">{metric.label}</dt>
-                      <dd className="mt-0.5 text-sm font-medium tabular-nums">{metric.detail}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-
-              {health.reasons.length > 1 && (
-                <ul className="grid gap-1 text-muted-foreground">
-                  {health.reasons.slice(1).map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              )}
-
-              {health.basisNote && (
-                <p className="text-xs text-muted-foreground">{health.basisNote}</p>
-              )}
-
-              {expense > 0 && remainingDays > 0 && (
-                <p className="tabular-nums text-xs text-muted-foreground">
-                  Dengan laju {money(expense / elapsedDays)} per hari, pengeluaran siklus ini
-                  diperkirakan {money(projectedExpense)}.
-                </p>
-              )}
-            </>
-          )}
-        </section>
-      )}
-
-      {(overdueDebts.length > 0 || dueSubscriptions.length > 0) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Perlu perhatian</CardTitle>
-          </CardHeader>
-          <CardContent className="grid p-2">
-            {overdueDebts.length > 0 && (
-              <AttentionRow
-                detail="Tinjau sebelum menumpuk."
-                icon={UserIcon}
-                tab="debt"
-                title={`${overdueDebts.length} kewajiban lewat jatuh tempo`}
-                tone="bg-destructive/10 text-destructive"
-              />
-            )}
-            {dueSubscriptions.length > 0 && (
-              <AttentionRow
-                detail="Dalam 7 hari ke depan atau sudah lewat."
-                icon={Invoice01Icon}
-                tab="subscription"
-                title={`${dueSubscriptions.length} catatan rutin jatuh tempo`}
-                tone="bg-warning/12 text-warning"
-              />
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {toBuy.length > 0 && (
-        <Card>
-          <CardContent className="p-2">
-            <AttentionRow
-              detail={
-                toBuyEstimate > 0 ? `Perkiraan ${money(toBuyEstimate)}` : "Harga belum diisi."
-              }
-              icon={ShoppingBag01Icon}
-              tab="shopping"
-              title={`${toBuy.length} barang belum dibeli`}
-              tone="bg-primary/10 text-primary"
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Transaksi terbaru</CardTitle>
-            <CardDescription>Aktivitas terakhir dari semua dompet.</CardDescription>
-          </div>
-          {data.transactions.length > 0 && (
-            <Button render={<Link to="/app/transactions" />} size="sm" variant="ghost">
-              Lihat semua
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-1">
-          {data.transactions.slice(0, 5).map((item) => {
-            const category = item.category_id ? categoriesById.get(item.category_id) : undefined
-            const wallet = walletsById.get(item.wallet_id)
-            const targetWallet = item.target_wallet_id
-              ? walletsById.get(item.target_wallet_id)
-              : undefined
-            return (
-              <div
-                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b py-3 last:border-0"
-                key={item.id}
-              >
-                <span
-                  className={cn(
-                    "grid size-10 place-items-center rounded-xl",
-                    item.type === "income"
-                      ? "bg-success/10 text-success"
-                      : item.type === "expense"
-                        ? "bg-destructive/10 text-destructive"
-                        : "bg-primary/10 text-primary",
-                  )}
-                >
-                  {category ? (
-                    <CategoryIndicator category={category} />
-                  ) : (
-                    <HugeiconsIcon
-                      icon={
-                        item.type === "income"
-                          ? ArrowDown01Icon
-                          : item.type === "expense"
-                            ? ArrowUp01Icon
-                            : TransactionHistoryIcon
-                      }
-                    />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p
-                    className="line-clamp-2 break-words text-sm font-medium"
-                    title={item.description || item.category_name || "Transfer dompet"}
-                  >
-                    {item.description || item.category_name || "Transfer dompet"}
-                  </p>
-                  <p className="text-caption mt-1 break-words">
-                    {category?.name ?? TRANSACTION_TYPE_LABELS[item.type]}
-                    {wallet ? ` · ${wallet.name}` : ""}
-                    {targetWallet ? ` → ${targetWallet.name}` : ""}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p
-                    className={cn(
-                      "text-sm font-semibold tabular-nums",
-                      item.type === "income" && "text-success",
-                      item.type === "expense" && "text-destructive",
-                    )}
-                  >
-                    {formatTransactionAmount(item.type, item.amount, currency, hide)}
-                  </p>
-                  <p className="text-caption mt-1">{formatRelativeDate(item.transaction_date)}</p>
-                </div>
-              </div>
-            )
-          })}
-          {data.transactions.length === 0 && (
-            <EmptyState
-              action={
-                data.wallets.length > 0 ? (
-                  <TransactionDialog
-                    categories={data.categories}
-                    recentTransactions={data.transactions}
-                    wallets={data.wallets}
-                  />
-                ) : (
-                  <WalletDialog />
-                )
-              }
-              description="Mulai catat pemasukan atau pengeluaranmu."
-              icon={TransactionHistoryIcon}
-              text="Belum ada transaksi"
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {budgetAlerts.length > 0 && (
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Anggaran hampir penuh</CardTitle>
-              <CardDescription>
-                Realisasi siklus ini terhadap batas yang kamu tetapkan.
-              </CardDescription>
-            </div>
-            <Button render={<Link to="/app/planning" />} size="sm" variant="ghost">
-              Atur
-            </Button>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4">
-            {budgetAlerts.slice(0, 3).map((budget) => (
-              <div className="grid gap-2" key={budget.id}>
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate font-medium" title={budget.category_name}>
-                    {budget.category_name}
-                  </span>
-                  <span
-                    className={cn(
-                      "shrink-0 tabular-nums font-semibold",
-                      budget.percent > 100 ? "text-destructive" : "text-warning",
-                    )}
-                  >
-                    {budget.percent}%
-                  </span>
-                </div>
-                <Progress
-                  aria-label={`${budget.category_name}, ${budget.percent}% dari batas siklus`}
-                  value={Math.min(budget.percent, 100)}
-                />
-                <p className="text-caption tabular-nums">
-                  {budget.percent > 100
-                    ? `Lebih ${money(budget.spent - budget.amount)}`
-                    : `Tersisa ${money(budget.amount - budget.spent)}`}
-                </p>
-              </div>
-            ))}
-            {budgetAlerts.length > 3 && (
-              <Button
-                className="justify-self-start"
-                render={<Link to="/app/planning" />}
-                size="sm"
-                variant="ghost"
-              >
-                Lihat {budgetAlerts.length - 3} lainnya di Rencana
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {activeDebts.length > 0 && (
-        <Card>
-          <CardContent className="flex items-start gap-4 sm:items-center">
-            <span
-              className={cn(
-                "hidden size-11 shrink-0 place-items-center rounded-xl sm:grid",
-                outstanding("hutang") > balance
-                  ? "bg-destructive/10 text-destructive"
-                  : "bg-secondary text-muted-foreground",
-              )}
-            >
-              <HugeiconsIcon icon={HandshakeIcon} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold">Kewajiban aktif</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Kekayaan bersih</p>
-              <p className="text-xl font-semibold tabular-nums break-words">{money(netWorth)}</p>
-              <p className="text-caption mt-1 tabular-nums">
-                Hutang {money(outstanding("hutang"))} · Piutang {money(outstanding("piutang"))}
-              </p>
-              {outstanding("hutang") > balance && (
-                <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-destructive">
-                  <HugeiconsIcon icon={Invoice01Icon} className="size-3.5" />
-                  Hutang melebihi saldo
-                </p>
+            <div className="pr-10">
+              <h2 className="font-semibold leading-tight" id="health-heading">
+                {health.headline}
+              </h2>
+              {health.reasons.length > 0 && (
+                <p className="mt-1 text-muted-foreground">{health.reasons[0]}</p>
               )}
             </div>
             <Button
-              aria-label="Lihat kewajiban di Rencana"
-              render={<Link search={{ tab: "debt" }} to="/app/planning" />}
-              size="sm"
-              variant="outline"
+              aria-label="Tutup peringatan"
+              className="absolute right-2 top-2 size-11 rounded-2xl text-muted-foreground"
+              onClick={() => setHealthDismissed(true)}
+              size="icon"
+              variant="ghost"
             >
-              Lihat
+              <HugeiconsIcon icon={Cancel01Icon} />
             </Button>
+
+            <div className="flex flex-wrap items-center gap-x-5">
+              {health.nextStep && (
+                <Link
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+                  to={health.nextStep.to}
+                >
+                  {health.nextStep.label}
+                </Link>
+              )}
+              {health.metrics.length > 0 && (
+                <button
+                  aria-expanded={healthExpanded}
+                  className="inline-flex min-h-11 items-center font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  onClick={() => setHealthExpanded((value) => !value)}
+                  type="button"
+                >
+                  {healthExpanded ? "Sembunyikan detail" : "Lihat detail"}
+                </button>
+              )}
+            </div>
+
+            {healthExpanded && (
+              <>
+                {health.metrics.length > 0 && (
+                  <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+                    {health.metrics.map((metric) => (
+                      <div
+                        key={metric.key}
+                        className="min-w-0 rounded-xl bg-background/70 px-3 py-2 ring-1 ring-foreground/5"
+                      >
+                        <dt className="text-xs text-muted-foreground">{metric.label}</dt>
+                        <dd className="mt-0.5 text-sm font-medium tabular-nums">{metric.detail}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                {health.reasons.length > 1 && (
+                  <ul className="grid gap-1 text-muted-foreground">
+                    {health.reasons.slice(1).map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
+
+                {health.basisNote && (
+                  <p className="text-xs text-muted-foreground">{health.basisNote}</p>
+                )}
+
+                {expense > 0 && remainingDays > 0 && (
+                  <p className="tabular-nums text-xs text-muted-foreground">
+                    Dengan laju {money(expense / elapsedDays)} per hari, pengeluaran siklus ini
+                    diperkirakan {money(projectedExpense)}.
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {activeDebts.length > 0 && (
+          <Card className="order-9">
+            <CardContent className="flex items-start gap-4 sm:items-center">
+              <span
+                className={cn(
+                  "hidden size-11 shrink-0 place-items-center rounded-xl sm:grid xl:hidden",
+                  outstanding("hutang") > balance
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-secondary text-muted-foreground",
+                )}
+              >
+                <HugeiconsIcon icon={HandshakeIcon} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-semibold">Kewajiban aktif</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Kekayaan bersih</p>
+                <p className="text-xl font-semibold tabular-nums break-words">{money(netWorth)}</p>
+                <p className="text-caption mt-1 tabular-nums">
+                  Hutang {money(outstanding("hutang"))} · Piutang {money(outstanding("piutang"))}
+                </p>
+                {outstanding("hutang") > balance && (
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-destructive">
+                    <HugeiconsIcon icon={Invoice01Icon} className="size-3.5" />
+                    Hutang melebihi saldo
+                  </p>
+                )}
+              </div>
+              <Button
+                aria-label="Lihat kewajiban di Rencana"
+                render={<Link search={{ tab: "debt" }} to="/app/planning" />}
+                size="sm"
+                variant="outline"
+              >
+                Lihat
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {hasCompare && hasCurrentCycleData && (
+          <Card className="order-11">
+            <CardHeader>
+              <div>
+                <CardTitle>Dibanding siklus lalu</CardTitle>
+                <CardDescription>Pemasukan dan pengeluaran vs siklus sebelumnya.</CardDescription>
+              </div>
+              <Button render={<Link to="/app/reports" />} size="sm" variant="ghost">
+                Laporan
+              </Button>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+              <CycleCompare
+                average={money(average(priorThreeCycles.map((item) => item.masuk)))}
+                delta={percentChange(currentCycle.masuk, previousCycle.masuk)}
+                goodWhenUp
+                label="Pemasukan"
+                value={money(currentCycle.masuk)}
+              />
+              <CycleCompare
+                average={money(average(priorThreeCycles.map((item) => item.keluar)))}
+                delta={percentChange(currentCycle.keluar, previousCycle.keluar)}
+                label="Pengeluaran"
+                value={money(currentCycle.keluar)}
+              />
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
+        {(overdueDebts.length > 0 || dueSubscriptions.length > 0) && (
+          <Card className="order-5">
+            <CardHeader>
+              <CardTitle>Perlu perhatian</CardTitle>
+            </CardHeader>
+            <CardContent className="grid p-2">
+              {overdueDebts.length > 0 && (
+                <AttentionRow
+                  detail="Tinjau sebelum menumpuk."
+                  icon={UserIcon}
+                  tab="debt"
+                  title={`${overdueDebts.length} kewajiban lewat jatuh tempo`}
+                  tone="bg-destructive/10 text-destructive"
+                />
+              )}
+              {dueSubscriptions.length > 0 && (
+                <AttentionRow
+                  detail="Dalam 7 hari ke depan atau sudah lewat."
+                  icon={Invoice01Icon}
+                  tab="subscription"
+                  title={`${dueSubscriptions.length} catatan rutin jatuh tempo`}
+                  tone="bg-warning/12 text-warning"
+                />
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {toBuy.length > 0 && (
+          <Card className="order-6">
+            <CardContent className="p-2">
+              <AttentionRow
+                detail={
+                  toBuyEstimate > 0 ? `Perkiraan ${money(toBuyEstimate)}` : "Harga belum diisi."
+                }
+                icon={ShoppingBag01Icon}
+                tab="shopping"
+                title={`${toBuy.length} barang belum dibeli`}
+                tone="bg-primary/10 text-primary"
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="order-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Transaksi terbaru</CardTitle>
+              <CardDescription>Aktivitas terakhir dari semua dompet.</CardDescription>
+            </div>
+            {data.transactions.length > 0 && (
+              <Button render={<Link to="/app/transactions" />} size="sm" variant="ghost">
+                Lihat semua
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-1">
+            {data.transactions.slice(0, 5).map((item) => {
+              const category = item.category_id ? categoriesById.get(item.category_id) : undefined
+              const wallet = walletsById.get(item.wallet_id)
+              const targetWallet = item.target_wallet_id
+                ? walletsById.get(item.target_wallet_id)
+                : undefined
+              return (
+                <div
+                  className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b py-3 last:border-0"
+                  key={item.id}
+                >
+                  <span
+                    className={cn(
+                      "grid size-10 place-items-center rounded-xl",
+                      item.type === "income"
+                        ? "bg-success/10 text-success"
+                        : item.type === "expense"
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {category ? (
+                      <CategoryIndicator category={category} />
+                    ) : (
+                      <HugeiconsIcon
+                        icon={
+                          item.type === "income"
+                            ? ArrowDown01Icon
+                            : item.type === "expense"
+                              ? ArrowUp01Icon
+                              : TransactionHistoryIcon
+                        }
+                      />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className="line-clamp-2 break-words text-sm font-medium"
+                      title={item.description || item.category_name || "Transfer dompet"}
+                    >
+                      {item.description || item.category_name || "Transfer dompet"}
+                    </p>
+                    <p className="text-caption mt-1 break-words">
+                      {category?.name ?? TRANSACTION_TYPE_LABELS[item.type]}
+                      {wallet ? ` · ${wallet.name}` : ""}
+                      {targetWallet ? ` → ${targetWallet.name}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p
+                      className={cn(
+                        "text-sm font-semibold tabular-nums",
+                        item.type === "income" && "text-success",
+                        item.type === "expense" && "text-destructive",
+                      )}
+                    >
+                      {formatTransactionAmount(item.type, item.amount, currency, hide)}
+                    </p>
+                    <p className="text-caption mt-1">{formatRelativeDate(item.transaction_date)}</p>
+                  </div>
+                </div>
+              )
+            })}
+            {data.transactions.length === 0 && (
+              <EmptyState
+                action={
+                  // Di desktop tombol yang sama sudah ada di atas halaman.
+                  <div className="lg:hidden">
+                    {data.wallets.length > 0 ? (
+                      <TransactionDialog
+                        categories={data.categories}
+                        recentTransactions={data.transactions}
+                        wallets={data.wallets}
+                      />
+                    ) : (
+                      <WalletDialog />
+                    )}
+                  </div>
+                }
+                description="Mulai catat pemasukan atau pengeluaranmu."
+                icon={TransactionHistoryIcon}
+                text="Belum ada transaksi"
+              />
+            )}
           </CardContent>
         </Card>
-      )}
+
+        {budgetAlerts.length > 0 && (
+          <Card className="order-8">
+            <CardHeader>
+              <div>
+                <CardTitle>Anggaran hampir penuh</CardTitle>
+                <CardDescription>
+                  Realisasi siklus ini terhadap batas yang kamu tetapkan.
+                </CardDescription>
+              </div>
+              <Button render={<Link to="/app/planning" />} size="sm" variant="ghost">
+                Atur
+              </Button>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-4">
+              {budgetAlerts.slice(0, 3).map((budget) => (
+                <div className="grid gap-2" key={budget.id}>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate font-medium" title={budget.category_name}>
+                      {budget.category_name}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 tabular-nums font-semibold",
+                        budget.percent > 100 ? "text-destructive" : "text-warning",
+                      )}
+                    >
+                      {budget.percent}%
+                    </span>
+                  </div>
+                  <Progress
+                    aria-label={`${budget.category_name}, ${budget.percent}% dari batas siklus`}
+                    value={Math.min(budget.percent, 100)}
+                  />
+                  <p className="text-caption tabular-nums">
+                    {budget.percent > 100
+                      ? `Lebih ${money(budget.spent - budget.amount)}`
+                      : `Tersisa ${money(budget.amount - budget.spent)}`}
+                  </p>
+                </div>
+              ))}
+              {budgetAlerts.length > 3 && (
+                <Button
+                  className="justify-self-start"
+                  render={<Link to="/app/planning" />}
+                  size="sm"
+                  variant="ghost"
+                >
+                  Lihat {budgetAlerts.length - 3} lainnya di Rencana
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="order-10">
+          <CardHeader className="flex-col sm:flex-row">
+            <div>
+              <CardTitle>
+                {chartRange === "weekly" ? "Arus kas mingguan" : "Arus kas 6 siklus"}
+              </CardTitle>
+              <CardDescription>
+                {chartRange === "weekly"
+                  ? "Tujuh hari terakhir, per hari."
+                  : "Perbandingan sesuai rentang laporanmu."}
+              </CardDescription>
+            </div>
+            <SegmentedControl
+              ariaLabel="Rentang arus kas"
+              className="w-full shrink-0 sm:w-auto"
+              itemClassName="flex flex-1 items-center justify-center px-2.5 sm:flex-none"
+              onChange={setChartRange}
+              options={chartRangeOptions}
+              value={chartRange}
+            />
+          </CardHeader>
+          <CardContent>
+            {hasCashFlow ? (
+              <div
+                aria-describedby="cash-flow-summary"
+                aria-label={
+                  chartRange === "weekly"
+                    ? "Grafik arus kas tujuh hari terakhir"
+                    : `Grafik arus kas enam siklus, ${data.settings.cycle_length} bulan per siklus`
+                }
+                className="flex h-64 w-full min-w-0 flex-col"
+                role="img"
+              >
+                <p className="sr-only" id="cash-flow-summary">
+                  {chart
+                    .map(
+                      (item) =>
+                        `${item.label}: pemasukan ${money(item.masuk)}, pengeluaran ${money(item.keluar)}`,
+                    )
+                    .join(". ")}
+                </p>
+                <div
+                  aria-hidden
+                  className="mb-2 flex items-center justify-end gap-4 text-xs text-muted-foreground"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-[var(--success)]" /> Pemasukan
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-4 border-t-2 border-dashed border-[var(--destructive)]" />{" "}
+                    Pengeluaran
+                  </span>
+                </div>
+                <div className="min-h-0 min-w-0 flex-1">
+                  <ResponsiveContainer height="100%" width="100%">
+                    <BarChart
+                      accessibilityLayer={false}
+                      data={chart}
+                      margin={{ left: 0, right: 0, top: 16, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        stroke="var(--border)"
+                        strokeDasharray="3 6"
+                        vertical={false}
+                      />
+                      <XAxis
+                        axisLine={false}
+                        dataKey="label"
+                        fontSize={11}
+                        interval={chartRange === "weekly" ? "preserveStartEnd" : 0}
+                        minTickGap={24}
+                        padding={{ left: 12, right: 12 }}
+                        tick={{ fill: "var(--muted-foreground)" }}
+                        tickLine={false}
+                      />
+                      <Tooltip formatter={(value) => money(Number(value))} />
+                      <YAxis
+                        axisLine={false}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                        tickFormatter={(value) => formatCompactNumber(Number(value))}
+                        tickLine={false}
+                        width={44}
+                      />
+                      <Bar
+                        dataKey="masuk"
+                        fill="var(--success)"
+                        name="Pemasukan"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="keluar"
+                        fill="var(--destructive)"
+                        name="Pengeluaran"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                description="Grafik akan terisi setelah ada transaksi."
+                icon={TransactionHistoryIcon}
+                text="Belum ada arus kas"
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {data.wallets.length > 0 && (
         <div
@@ -627,140 +781,6 @@ function DashboardPage() {
             wallets={data.wallets}
           />
         </div>
-      )}
-
-      <Card>
-        <CardHeader className="flex-col sm:flex-row">
-          <div>
-            <CardTitle>
-              {chartRange === "weekly" ? "Arus kas mingguan" : "Arus kas 6 siklus"}
-            </CardTitle>
-            <CardDescription>
-              {chartRange === "weekly"
-                ? "Tujuh hari terakhir, per hari."
-                : "Perbandingan sesuai rentang laporanmu."}
-            </CardDescription>
-          </div>
-          <SegmentedControl
-            ariaLabel="Rentang arus kas"
-            className="w-full shrink-0 sm:w-auto"
-            itemClassName="flex flex-1 items-center justify-center px-2.5 sm:flex-none"
-            onChange={setChartRange}
-            options={chartRangeOptions}
-            value={chartRange}
-          />
-        </CardHeader>
-        <CardContent>
-          {hasCashFlow ? (
-            <div
-              aria-describedby="cash-flow-summary"
-              aria-label={
-                chartRange === "weekly"
-                  ? "Grafik arus kas tujuh hari terakhir"
-                  : `Grafik arus kas enam siklus, ${data.settings.cycle_length} bulan per siklus`
-              }
-              className="flex h-64 w-full min-w-0 flex-col"
-              role="img"
-            >
-              <p className="sr-only" id="cash-flow-summary">
-                {chart
-                  .map(
-                    (item) =>
-                      `${item.label}: pemasukan ${money(item.masuk)}, pengeluaran ${money(item.keluar)}`,
-                  )
-                  .join(". ")}
-              </p>
-              <div
-                aria-hidden
-                className="mb-2 flex items-center justify-end gap-4 text-xs text-muted-foreground"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-[var(--success)]" /> Pemasukan
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-4 border-t-2 border-dashed border-[var(--destructive)]" />{" "}
-                  Pengeluaran
-                </span>
-              </div>
-              <div className="min-h-0 min-w-0 flex-1">
-                <ResponsiveContainer height="100%" width="100%">
-                  <BarChart
-                    accessibilityLayer={false}
-                    data={chart}
-                    margin={{ left: 0, right: 0, top: 16, bottom: 0 }}
-                  >
-                    <CartesianGrid stroke="var(--border)" strokeDasharray="3 6" vertical={false} />
-                    <XAxis
-                      axisLine={false}
-                      dataKey="label"
-                      fontSize={11}
-                      interval={chartRange === "weekly" ? "preserveStartEnd" : 0}
-                      minTickGap={24}
-                      padding={{ left: 12, right: 12 }}
-                      tick={{ fill: "var(--muted-foreground)" }}
-                      tickLine={false}
-                    />
-                    <Tooltip formatter={(value) => money(Number(value))} />
-                    <YAxis
-                      axisLine={false}
-                      tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
-                      tickFormatter={(value) => formatCompactNumber(Number(value))}
-                      tickLine={false}
-                      width={44}
-                    />
-                    <Bar
-                      dataKey="masuk"
-                      fill="var(--success)"
-                      name="Pemasukan"
-                      radius={[4, 4, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="keluar"
-                      fill="var(--destructive)"
-                      name="Pengeluaran"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          ) : (
-            <EmptyState
-              description="Grafik akan terisi setelah ada transaksi."
-              icon={TransactionHistoryIcon}
-              text="Belum ada arus kas"
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {hasCompare && hasCurrentCycleData && (
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Dibanding siklus lalu</CardTitle>
-              <CardDescription>Pemasukan dan pengeluaran vs siklus sebelumnya.</CardDescription>
-            </div>
-            <Button render={<Link to="/app/reports" />} size="sm" variant="ghost">
-              Laporan
-            </Button>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <CycleCompare
-              average={money(average(priorThreeCycles.map((item) => item.masuk)))}
-              delta={percentChange(currentCycle.masuk, previousCycle.masuk)}
-              goodWhenUp
-              label="Pemasukan"
-              value={money(currentCycle.masuk)}
-            />
-            <CycleCompare
-              average={money(average(priorThreeCycles.map((item) => item.keluar)))}
-              delta={percentChange(currentCycle.keluar, previousCycle.keluar)}
-              label="Pengeluaran"
-              value={money(currentCycle.keluar)}
-            />
-          </CardContent>
-        </Card>
       )}
     </div>
   )

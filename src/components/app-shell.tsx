@@ -113,8 +113,8 @@ export function AppShell({
       </aside>
 
       <div className="lg:pl-64">
-        <header className="translucent sticky top-0 z-30 h-16 border-b bg-background/82 px-4 backdrop-blur-xl sm:px-6 lg:px-9">
-          <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between">
+        <header className="translucent sticky top-0 z-30 h-16 border-b bg-background/82 backdrop-blur-xl">
+          <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between px-4 sm:px-6 lg:px-9">
             <Link
               className="flex min-h-11 items-center gap-2 font-semibold tracking-[-0.03em] lg:hidden"
               to="/app"
