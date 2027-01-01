@@ -132,6 +132,32 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS shopping_items_user_idx ON shopping_items(user_id);
 
+  CREATE TABLE IF NOT EXISTS transaction_favorites (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'transfer')),
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    fee INTEGER NOT NULL DEFAULT 0 CHECK (fee >= 0),
+    wallet_id TEXT REFERENCES wallets(id) ON DELETE SET NULL,
+    target_wallet_id TEXT REFERENCES wallets(id) ON DELETE SET NULL,
+    category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE INDEX IF NOT EXISTS transaction_favorites_user_idx ON transaction_favorites(user_id);
+
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS app_secrets (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS user_settings (
     user_id TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     currency TEXT NOT NULL DEFAULT 'IDR',

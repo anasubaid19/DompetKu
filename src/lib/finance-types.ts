@@ -99,6 +99,17 @@ export type ShoppingItem = {
   amount: number | null
 }
 
+export type Favorite = {
+  id: string
+  type: "income" | "expense" | "transfer"
+  amount: number
+  fee: number
+  wallet_id: string | null
+  target_wallet_id: string | null
+  category_id: string | null
+  description: string
+}
+
 export type Settings = {
   currency: string
   cycle_start: number
@@ -117,6 +128,7 @@ export type FinanceData = {
   savings: Saving[]
   subscriptions: Subscription[]
   shoppingItems: ShoppingItem[]
+  favorites: Favorite[]
   settings: Settings
 }
 

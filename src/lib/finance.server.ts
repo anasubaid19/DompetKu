@@ -1,4 +1,5 @@
 import { db, ensureDefaults } from "@/lib/db"
+import { saveFavorite } from "@/lib/favorites.server"
 import {
   type FinanceData,
   optionalText,
@@ -15,9 +16,11 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
       transactions: 0,
       debts: 0,
       budgets: 0,
+      walletBudgets: 0,
       savings: 0,
       subscriptions: 0,
       shoppingItems: 0,
+      favorites: 0,
     },
     skipped: { transactions: 0 },
   }
@@ -42,8 +45,24 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
     type: item.type === "income" ? "income" : "expense",
     color: optionalText(item.color, 24) || "violet",
     icon: optionalText(item.icon, 80) || "receipt",
+    parentOldId: item.parent_id,
   }))
   const categoryIds = new Map(categories.map((item) => [item.oldId, item.id]))
+  const categoriesByOldId = new Map(categories.map((item) => [item.oldId, item]))
+  // A loop in a hand-edited file would recurse forever when the tree is read.
+  const parentOf = (category: (typeof categories)[number]) => {
+    const parent = categoriesByOldId.get(category.parentOldId ?? "")
+    if (!parent || parent.type !== category.type) return null
+    const seen = new Set([category])
+    for (let node = parent; node; ) {
+      if (seen.has(node)) return null
+      seen.add(node)
+      const next = categoriesByOldId.get(node.parentOldId ?? "")
+      if (!next) break
+      node = next
+    }
+    return parent.id
+  }
   const settings = parsed.settings
     ? {
         currency: ["IDR", "USD", "MYR", "JPY", "EUR", "GBP", "SAR"].includes(
@@ -67,7 +86,10 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
 
   const restore = db.transaction(() => {
     const expenseIds = new Map<string, string>()
+    const debtIds = new Map<string, string>()
+    const savingIds = new Map<string, string>()
     for (const table of [
+      "transaction_favorites",
       "shopping_items",
       "subscriptions",
       "savings",
@@ -92,43 +114,19 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
       ).run(category.id, userId, category.name, category.type, category.color, category.icon)
       summary.imported.categories += 1
     }
-    for (const item of parsed.transactions ?? []) {
-      const walletId = walletIds.get(item.wallet_id)
-      if (!walletId) {
-        summary.skipped.transactions += 1
-        continue
+    for (const category of categories) {
+      const parentId = parentOf(category)
+      if (parentId) {
+        db.query("UPDATE categories SET parent_id = ? WHERE id = ?").run(parentId, category.id)
       }
-      const targetWalletId = item.target_wallet_id
-        ? (walletIds.get(item.target_wallet_id) ?? null)
-        : null
-      const categoryId = item.category_id ? (categoryIds.get(item.category_id) ?? null) : null
-      if (!["income", "expense", "transfer"].includes(item.type)) {
-        summary.skipped.transactions += 1
-        continue
-      }
-      const transactionId = crypto.randomUUID()
-      if (item.type === "expense") expenseIds.set(item.id, transactionId)
-      db.query(
-        `INSERT INTO transactions (id, user_id, type, amount, fee, wallet_id, target_wallet_id, category_id, description, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(
-        transactionId,
-        userId,
-        item.type,
-        positiveMoney(item.amount),
-        Math.max(0, Number(item.fee) || 0),
-        walletId,
-        targetWalletId,
-        categoryId,
-        optionalText(item.description),
-        requiredText(item.transaction_date, "Tanggal", 10),
-      )
-      summary.imported.transactions += 1
     }
     for (const item of parsed.debts ?? []) {
+      const debtId = crypto.randomUUID()
+      debtIds.set(item.id, debtId)
       db.query(
         "INSERT INTO debts (id, user_id, type, contact, amount, paid_amount, due_date, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       ).run(
-        crypto.randomUUID(),
+        debtId,
         userId,
         item.type === "hutang" ? "hutang" : "piutang",
         requiredText(item.contact, "Kontak", 80),
@@ -149,11 +147,24 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
         summary.imported.budgets += 1
       }
     }
+    for (const item of parsed.walletBudgets ?? []) {
+      const walletId = walletIds.get(item.wallet_id)
+      if (walletId) {
+        const { changes } = db
+          .query(
+            "INSERT OR IGNORE INTO wallet_budgets (id, user_id, wallet_id, amount) VALUES (?, ?, ?, ?)",
+          )
+          .run(crypto.randomUUID(), userId, walletId, positiveMoney(item.amount))
+        summary.imported.walletBudgets += changes
+      }
+    }
     for (const item of parsed.savings ?? []) {
+      const savingId = crypto.randomUUID()
+      savingIds.set(item.id, savingId)
       db.query(
         "INSERT INTO savings (id, user_id, name, target_amount, saved_amount, wallet_id, color, target_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       ).run(
-        crypto.randomUUID(),
+        savingId,
         userId,
         requiredText(item.name, "Target", 80),
         positiveMoney(item.target_amount),
@@ -163,6 +174,40 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
         item.target_date || null,
       )
       summary.imported.savings += 1
+    }
+    for (const item of parsed.transactions ?? []) {
+      const walletId = walletIds.get(item.wallet_id)
+      if (!walletId) {
+        summary.skipped.transactions += 1
+        continue
+      }
+      const targetWalletId = item.target_wallet_id
+        ? (walletIds.get(item.target_wallet_id) ?? null)
+        : null
+      const categoryId = item.category_id ? (categoryIds.get(item.category_id) ?? null) : null
+      if (!["income", "expense", "transfer"].includes(item.type)) {
+        summary.skipped.transactions += 1
+        continue
+      }
+      const transactionId = crypto.randomUUID()
+      if (item.type === "expense") expenseIds.set(item.id, transactionId)
+      db.query(
+        `INSERT INTO transactions (id, user_id, type, amount, fee, wallet_id, target_wallet_id, category_id, debt_id, saving_id, description, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        transactionId,
+        userId,
+        item.type,
+        positiveMoney(item.amount),
+        Math.max(0, Number(item.fee) || 0),
+        walletId,
+        targetWalletId,
+        categoryId,
+        item.debt_id ? (debtIds.get(item.debt_id) ?? null) : null,
+        item.saving_id ? (savingIds.get(item.saving_id) ?? null) : null,
+        optionalText(item.description),
+        requiredText(item.transaction_date, "Tanggal", 10),
+      )
+      summary.imported.transactions += 1
     }
     for (const item of parsed.subscriptions ?? []) {
       db.query(
@@ -199,6 +244,21 @@ export function restoreFinanceData(userId: string, parsed: Partial<FinanceData>)
         transactionId,
       )
       summary.imported.shoppingItems += 1
+    }
+    for (const item of parsed.favorites ?? []) {
+      const walletId = walletIds.get(item.wallet_id ?? "")
+      if (!walletId) continue
+      // Through the same checks as a new favorite, so a bad row rejects the file.
+      saveFavorite(userId, {
+        type: item.type,
+        amount: item.amount,
+        fee: item.fee,
+        walletId,
+        targetWalletId: walletIds.get(item.target_wallet_id ?? ""),
+        categoryId: categoryIds.get(item.category_id ?? ""),
+        description: item.description,
+      })
+      summary.imported.favorites += 1
     }
     if (settings) {
       db.query(

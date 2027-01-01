@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { expenseBreakdown, shadeColor } from "@/lib/expense-breakdown"
+import { expenseBreakdown, shadeColor, treemapLayout } from "@/lib/expense-breakdown"
 import type { Category, FinanceTransaction } from "@/lib/finance-types"
 
 function category(id: string, parent_id: string | null = null): Category {
@@ -33,6 +33,13 @@ const breakdown = (transactions: FinanceTransaction[]) =>
   expenseBreakdown(transactions, categories, "2027-01-01", "2027-01-31")
 
 describe("expenseBreakdown", () => {
+  test("keeps the transactions behind each row", () => {
+    const [group] = breakdown([spend("listrik", 100), spend("tagihan", 50)])
+
+    expect(group.transactions.map((item) => item.amount)).toEqual([100, 50])
+    expect(group.children.map((child) => child.transactions.length)).toEqual([1, 1])
+  })
+
   test("rolls subcategories into their root and lists them largest first", () => {
     const [group] = breakdown([spend("listrik", 100), spend("internet", 300)])
 
@@ -77,6 +84,29 @@ describe("expenseBreakdown", () => {
     ])
 
     expect(groups.map((group) => [group.name, group.value])).toEqual([["Biaya transfer", 350]])
+  })
+})
+
+describe("treemapLayout", () => {
+  const box = { x: 0, y: 0, width: 160, height: 100 }
+
+  test("gives every value an area matching its share without leaving gaps", () => {
+    const values = [500, 300, 120, 50, 30]
+    const rects = treemapLayout(values, box)
+    const areas = rects.map((rect) => (rect.width * rect.height) / (160 * 100))
+
+    areas.forEach((area, index) => {
+      expect(area).toBeCloseTo(values[index] / 1000, 6)
+    })
+    for (const rect of rects) {
+      expect(rect.x + rect.width).toBeLessThanOrEqual(160.000001)
+      expect(rect.y + rect.height).toBeLessThanOrEqual(100.000001)
+    }
+  })
+
+  test("handles one value and none", () => {
+    expect(treemapLayout([7], box)).toEqual([box])
+    expect(treemapLayout([], box)).toEqual([])
   })
 })
 
