@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import { requireUser } from "@/lib/auth.server"
 import { db, ensureDefaults } from "@/lib/db"
+import { listFavorites } from "@/lib/favorites.server"
 import {
   isCategoryColor,
   isCategoryIcon,
@@ -152,6 +153,7 @@ export const getFinanceData = createServerFn({ method: "GET" }).handler(async ()
     savings: savings.listSavings(user.id),
     subscriptions,
     shoppingItems: listShoppingItems(user.id),
+    favorites: listFavorites(user.id),
     settings,
   }
 })
@@ -1074,6 +1076,7 @@ export const resetFinanceData = createServerFn({ method: "POST" }).handler(async
   const user = await requireUser()
   const reset = db.transaction(() => {
     for (const table of [
+      "transaction_favorites",
       "shopping_items",
       "subscriptions",
       "savings",
@@ -1115,9 +1118,11 @@ export function parseBackupJson(json: unknown): Partial<FinanceData> {
     parsed.transactions,
     parsed.debts,
     parsed.budgets,
+    parsed.walletBudgets,
     parsed.savings,
     parsed.subscriptions,
     parsed.shoppingItems,
+    parsed.favorites,
   ]
   if (
     arrays.some((items) => items !== undefined && (!Array.isArray(items) || items.length > 5000))

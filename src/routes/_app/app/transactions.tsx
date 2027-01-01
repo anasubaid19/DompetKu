@@ -86,6 +86,7 @@ function TransactionsPage() {
         action={
           <TransactionDialog
             categories={data.categories}
+            favorites={data.favorites}
             recentTransactions={data.transactions}
             wallets={data.wallets}
           />
@@ -293,6 +294,7 @@ function TransactionsPage() {
                     data.wallets.length > 0 ? (
                       <TransactionDialog
                         categories={data.categories}
+                        favorites={data.favorites}
                         recentTransactions={data.transactions}
                         wallets={data.wallets}
                       />

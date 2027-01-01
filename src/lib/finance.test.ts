@@ -193,6 +193,7 @@ function healthData(
     savings: [],
     subscriptions: [],
     shoppingItems: [],
+    favorites: [],
     settings: {
       currency: "IDR",
       cycle_start: 1,

@@ -35,3 +35,25 @@ self.addEventListener("fetch", (event) => {
     ),
   )
 })
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    fetch("/api/due", { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : undefined))
+      .catch(() => undefined)
+      .then((due) => {
+        const fallback =
+          due === null ? "Belum ada yang jatuh tempo." : "Cek jatuh tempo di DompetKu."
+        return self.registration.showNotification(due?.title ?? "Pengingat DompetKu", {
+          body: due?.body ?? fallback,
+          icon: "/icons/icon-192.png",
+          tag: "dompetku-due",
+        })
+      }),
+  )
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  event.waitUntil(self.clients.openWindow("/app/planning"))
+})

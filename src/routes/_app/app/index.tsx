@@ -31,6 +31,7 @@ import { WalletDeck } from "@/components/wallet-deck"
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
 import { assessFinancialHealth, type HealthStatus } from "@/lib/health"
+import { safeToSpend } from "@/lib/safe-to-spend"
 import {
   cn,
   cycleRange,
@@ -143,6 +144,13 @@ function DashboardPage() {
   const remainingDays = Math.max(0, daysUntil(cycle.end))
   const projectedExpense = Math.round((expense / elapsedDays) * (elapsedDays + remainingDays))
   const health = assessFinancialHealth(data)
+  const safe = safeToSpend({
+    wallets: data.wallets,
+    subscriptions: data.subscriptions,
+    debts: data.debts,
+    today: today(),
+    cycleEnd: cycle.end,
+  })
   const balance = data.wallets.reduce((sum, wallet) => sum + wallet.balance, 0)
   const hide = Boolean(data.settings.hide_balance)
   const money = (value: number) => (hide ? "••••••" : formatMoney(value, currency))
@@ -237,6 +245,7 @@ function DashboardPage() {
             <div className="hidden lg:flex">
               <TransactionDialog
                 categories={data.categories}
+                favorites={data.favorites}
                 recentTransactions={data.transactions}
                 wallets={data.wallets}
               />
@@ -301,6 +310,27 @@ function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+
+        {data.wallets.some((wallet) => wallet.type === "daily") && (
+          <Card className="order-3">
+            <CardContent>
+              <h2 className="text-sm text-muted-foreground">Aman dibelanjakan per hari</h2>
+              <p className="mt-1 text-2xl font-semibold tabular-nums break-words">
+                {money(safe.perDay)}
+              </p>
+              {safe.available < 0 && (
+                <p className="mt-1 text-sm font-medium text-destructive">
+                  Dompet harian kurang {money(-safe.available)} untuk tagihan siklus ini.
+                </p>
+              )}
+              <p className="text-caption mt-1 tabular-nums">
+                {safe.days} hari lagi · saldo harian {money(safe.balance)}
+                {safe.bills + safe.debts > 0 &&
+                  ` dikurangi tagihan dan hutang ${money(safe.bills + safe.debts)}`}
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         {!healthDismissed && (
           <section
@@ -586,6 +616,7 @@ function DashboardPage() {
                     {data.wallets.length > 0 ? (
                       <TransactionDialog
                         categories={data.categories}
+                        favorites={data.favorites}
                         recentTransactions={data.transactions}
                         wallets={data.wallets}
                       />
@@ -777,6 +808,7 @@ function DashboardPage() {
           <TransactionDialog
             categories={data.categories}
             fab
+            favorites={data.favorites}
             recentTransactions={data.transactions}
             wallets={data.wallets}
           />

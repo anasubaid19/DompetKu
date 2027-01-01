@@ -11,10 +11,12 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react"
 import { toast } from "sonner"
+import { CsvImportDialog } from "@/components/csv-import-dialog"
 import { CategoryDialog } from "@/components/finance-dialogs"
 import { CategoryIndicator } from "@/components/finance-visuals"
 import { FormField } from "@/components/form-field"
 import { PageHeader } from "@/components/page-header"
+import { PushReminderCard } from "@/components/push-reminder-card"
 import { ThemeSwitch } from "@/components/theme-toggle"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -255,6 +257,11 @@ function SettingsPage() {
             <Button className="sm:col-span-2" onClick={exportTransactions} variant="outline">
               <HugeiconsIcon icon={Download01Icon} /> Export CSV transaksi
             </Button>
+            <CsvImportDialog
+              categories={data.categories}
+              currency={data.settings.currency}
+              wallets={data.wallets}
+            />
             <p className="text-caption sm:col-span-2">
               JSON untuk backup lengkap. CSV untuk membaca transaksi di aplikasi spreadsheet. Import
               JSON mengganti seluruh data finansial setelah file berhasil divalidasi.
@@ -262,6 +269,8 @@ function SettingsPage() {
             {lastRestore && <RestoreSummaryView summary={lastRestore} />}
           </CardContent>
         </Card>
+
+        <PushReminderCard />
 
         <Card className="ring-destructive/20">
           <CardHeader>
@@ -397,9 +406,11 @@ function RestoreSummaryView({ summary }: { summary: RestoreSummary }) {
     transactions: "Transaksi",
     debts: "Hutang & piutang",
     budgets: "Anggaran",
+    walletBudgets: "Anggaran dompet",
     savings: "Tabungan",
     subscriptions: "Langganan",
     shoppingItems: "Daftar belanja",
+    favorites: "Favorit",
   }
   const skipped = summary.skipped.transactions
   return (

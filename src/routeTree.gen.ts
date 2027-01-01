@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ApiDueRouteImport } from './routes/api/due'
 import { Route as AppAppIndexRouteImport } from './routes/_app/app/index'
 import { Route as AppAppPlanningRouteImport } from './routes/_app/app/planning'
 import { Route as AppAppReportsRouteImport } from './routes/_app/app/reports'
@@ -44,6 +45,11 @@ const LoginRoute = LoginRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDueRoute = ApiDueRouteImport.update({
+  id: '/api/due',
+  path: '/api/due',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAppIndexRoute = AppAppIndexRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/api/due': typeof ApiDueRoute
   '/app/planning': typeof AppAppPlanningRoute
   '/app/reports': typeof AppAppReportsRoute
   '/app/settings': typeof AppAppSettingsRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/api/due': typeof ApiDueRoute
   '/app/planning': typeof AppAppPlanningRoute
   '/app/reports': typeof AppAppReportsRoute
   '/app/settings': typeof AppAppSettingsRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/api/due': typeof ApiDueRoute
   '/_app/app/planning': typeof AppAppPlanningRoute
   '/_app/app/reports': typeof AppAppReportsRoute
   '/_app/app/settings': typeof AppAppSettingsRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/register'
+    | '/api/due'
     | '/app/planning'
     | '/app/reports'
     | '/app/settings'
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/register'
+    | '/api/due'
     | '/app/planning'
     | '/app/reports'
     | '/app/settings'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/register'
+    | '/api/due'
     | '/_app/app/planning'
     | '/_app/app/reports'
     | '/_app/app/settings'
@@ -172,6 +184,7 @@ export interface RootRouteChildren {
   HelpRoute: typeof HelpRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  ApiDueRoute: typeof ApiDueRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -210,6 +223,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/due': {
+      id: '/api/due'
+      path: '/api/due'
+      fullPath: '/api/due'
+      preLoaderRoute: typeof ApiDueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/app/': {
@@ -290,6 +310,7 @@ const rootRouteChildren: RootRouteChildren = {
   HelpRoute: HelpRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  ApiDueRoute: ApiDueRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

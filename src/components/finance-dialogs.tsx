@@ -1,4 +1,4 @@
-import { Add01Icon, Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Cancel01Icon, Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRouter } from "@tanstack/react-router"
 import { type FormEvent, useId, useRef, useState } from "react"
@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { Select } from "@/components/ui/select"
+import { deleteFavorite, saveFavorite } from "@/lib/favorites.functions"
 import {
   createCategory,
   createTransaction,
@@ -39,6 +40,7 @@ import {
 import { CATEGORY_COLORS, CATEGORY_ICONS } from "@/lib/finance-options"
 import type {
   Category as CategoryType,
+  Favorite,
   FinanceTransaction as FinanceTransactionType,
   Wallet as WalletType,
 } from "@/lib/finance-types"
@@ -532,11 +534,13 @@ export function TransactionDialog({
   wallets,
   categories,
   recentTransactions = [],
+  favorites = [],
   transaction,
   fab = false,
 }: {
   wallets: WalletType[]
   categories: CategoryType[]
+  favorites?: Favorite[]
   recentTransactions?: FinanceTransactionType[]
   transaction?: FinanceTransactionType
   fab?: boolean
@@ -552,6 +556,22 @@ export function TransactionDialog({
   const [type, setType] = useState<"expense" | "income" | "transfer">(
     transaction?.type ?? "expense",
   )
+  const [preset, setPreset] = useState<Favorite | null>(null)
+  const initial = preset ?? transaction
+
+  const favoriteName = (favorite: Favorite) =>
+    favorite.description ||
+    categories.find((category) => category.id === favorite.category_id)?.name ||
+    "Transfer"
+
+  async function removeFavorite(favorite: Favorite) {
+    try {
+      await deleteFavorite({ data: { id: favorite.id } })
+      await router.invalidate()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Favorit gagal dihapus")
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -571,6 +591,12 @@ export function TransactionDialog({
       if (transaction) await updateTransaction({ data: { ...data, id: transaction.id } })
       else await createTransaction({ data })
       toast.success(transaction ? "Transaksi diperbarui" : "Transaksi dicatat")
+      if (form.get("favorite") === "on") {
+        // The transaction is already saved, so a failure here must not look like one.
+        await saveFavorite({ data }).catch((error) =>
+          toast.error(error instanceof Error ? error.message : "Favorit gagal disimpan"),
+        )
+      }
       setOpen(false)
       await router.invalidate()
     } catch (error) {
@@ -602,7 +628,10 @@ export function TransactionDialog({
     <Dialog
       onOpenChange={(value) => {
         setOpen(value)
-        if (value) setType(transaction?.type ?? "expense")
+        if (value) {
+          setType(transaction?.type ?? "expense")
+          setPreset(null)
+        }
       }}
       open={open}
     >
@@ -650,11 +679,46 @@ export function TransactionDialog({
             value={type}
           />
         )}
-        <form className="grid gap-5" id={formId} onSubmit={submit}>
+        {!transaction && favorites.length > 0 && (
+          <div className="grid gap-2">
+            <p className="text-label">Favorit</p>
+            <ul className="flex flex-wrap gap-2">
+              {favorites.map((favorite) => (
+                <li className="flex min-w-0 max-w-full items-center gap-0.5" key={favorite.id}>
+                  <Button
+                    aria-pressed={preset?.id === favorite.id}
+                    className="h-auto min-h-9 min-w-0 whitespace-normal py-2 text-left pointer-coarse:min-h-11"
+                    onClick={() => {
+                      setType(favorite.type)
+                      setPreset(favorite)
+                    }}
+                    size="sm"
+                    type="button"
+                    variant={preset?.id === favorite.id ? "default" : "outline"}
+                  >
+                    {favoriteName(favorite)} · {formatNumberInput(favorite.amount)}
+                  </Button>
+                  <Button
+                    aria-label={`Hapus favorit ${favoriteName(favorite)}`}
+                    className="shrink-0 text-muted-foreground pointer-coarse:size-11"
+                    onClick={() => removeFavorite(favorite)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {/* Remounts so the uncontrolled fields pick up the chosen favorite. */}
+        <form className="grid gap-5" id={formId} key={preset?.id} onSubmit={submit}>
           <div className="grid gap-2">
             <FormField label="Nominal">
               <Input
-                defaultValue={formatNumberInput(transaction?.amount)}
+                defaultValue={formatNumberInput(initial?.amount)}
                 inputMode="numeric"
                 name="amount"
                 onInput={(event) => {
@@ -688,7 +752,7 @@ export function TransactionDialog({
           </div>
           <FormField label={type === "income" ? "Dompet tujuan" : "Dompet sumber"}>
             <WalletSelect
-              defaultValue={transaction?.wallet_id}
+              defaultValue={initial?.wallet_id}
               name="walletId"
               required
               wallets={wallets}
@@ -698,7 +762,7 @@ export function TransactionDialog({
             <>
               <FormField label="Dompet tujuan">
                 <WalletSelect
-                  defaultValue={transaction?.target_wallet_id ?? ""}
+                  defaultValue={initial?.target_wallet_id ?? ""}
                   name="targetWalletId"
                   required
                   wallets={wallets}
@@ -706,7 +770,7 @@ export function TransactionDialog({
               </FormField>
               <FormField label="Biaya admin">
                 <Input
-                  defaultValue={formatNumberInput(transaction?.fee ?? 0)}
+                  defaultValue={formatNumberInput(initial?.fee ?? 0)}
                   inputMode="numeric"
                   name="fee"
                   onInput={(event) => {
@@ -725,7 +789,7 @@ export function TransactionDialog({
                 <div className="min-w-0 flex-1">
                   <CategorySelect
                     categories={validCategories}
-                    defaultValue={transaction?.category_id}
+                    defaultValue={initial?.category_id}
                     id={categoryFieldId}
                     key={type}
                     name="categoryId"
@@ -762,7 +826,7 @@ export function TransactionDialog({
             <div className="grid gap-2">
               <FormField label="Catatan">
                 <Input
-                  defaultValue={transaction?.description}
+                  defaultValue={initial?.description}
                   maxLength={240}
                   name="description"
                   placeholder="Opsional"
@@ -791,6 +855,10 @@ export function TransactionDialog({
               )}
             </div>
           </div>
+          <label className="flex min-h-11 items-center gap-2.5 text-sm">
+            <input className="size-5 accent-primary" name="favorite" type="checkbox" />
+            Simpan sebagai favorit
+          </label>
         </form>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Batal</DialogClose>
