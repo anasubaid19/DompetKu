@@ -1,31 +1,25 @@
 import { Chart03Icon, Money01Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
 import {
   Area,
   AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts"
 import { average, CycleCompare, percentChange } from "@/components/cycle-compare"
+import { ExpenseCard } from "@/components/expense-card"
 import { CategoryLabel } from "@/components/finance-visuals"
 import { PageHeader } from "@/components/page-header"
 import { SpendingCalendar } from "@/components/spending-calendar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Select } from "@/components/ui/select"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
-import { categoryChartColor } from "@/lib/finance-options"
 import { formatCompactNumber, formatMoney, recentCycles } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/app/reports")({
@@ -36,7 +30,6 @@ export const Route = createFileRoute("/_app/app/reports")({
 
 function ReportsPage() {
   const data = Route.useLoaderData()
-  const [expensePeriod, setExpensePeriod] = useState<"cycle" | "3" | "6">("cycle")
   const money = (value: number) =>
     data.settings.hide_balance ? "••••••" : formatMoney(value, data.settings.currency)
   const income = data.transactions
@@ -81,46 +74,7 @@ function ReportsPage() {
   // Keep a flat balance off the chart edges.
   const netWorthPad = Math.max(1, (netWorthMax - netWorthMin) * 0.15, Math.abs(netWorthMax) * 0.05)
 
-  const expenseCycles = recentCycles(
-    data.settings,
-    expensePeriod === "cycle" ? 1 : expensePeriod === "3" ? 3 : 6,
-  )
-  const expenseStart = expenseCycles[0].start
-  const expenseEnd = expenseCycles[expenseCycles.length - 1].end
-
   const categoriesById = new Map(data.categories.map((category) => [category.id, category]))
-  const categoryTotals = new Map<
-    string,
-    { name: string; value: number; category?: (typeof data.categories)[number] }
-  >()
-  for (const item of data.transactions) {
-    if (item.transaction_date < expenseStart || item.transaction_date > expenseEnd) continue
-    if (item.type === "expense") {
-      // Roll up to root parent category
-      const rootCategory = item.category_id
-        ? getRootCategory(data.categories, item.category_id)
-        : null
-      const key = rootCategory?.id ?? item.category_id ?? "uncategorized"
-      const category =
-        rootCategory ?? (item.category_id ? categoriesById.get(item.category_id) : undefined)
-      const current = categoryTotals.get(key)
-      categoryTotals.set(key, {
-        name: category?.name ?? "Tanpa kategori",
-        value: (current?.value ?? 0) + item.amount,
-        category,
-      })
-    }
-    if (item.type === "transfer" && item.fee > 0) {
-      const current = categoryTotals.get("transfer-fee")
-      categoryTotals.set("transfer-fee", {
-        name: "Biaya transfer",
-        value: (current?.value ?? 0) + item.fee,
-      })
-    }
-  }
-  const categories = Array.from(categoryTotals.values()).sort((a, b) => b.value - a.value)
-  const largestCategory = categories[0]?.value ?? 1
-  const categoryTotal = categories.reduce((sum, category) => sum + category.value, 0)
 
   const cycles = recentCycles(data.settings, 6)
   const currentMonth = months[months.length - 1]
@@ -332,90 +286,7 @@ function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Pengeluaran terbesar</CardTitle>
-              <CardDescription>Akumulasi menurut kategori pada periode terpilih.</CardDescription>
-            </div>
-            <Select
-              aria-label="Periode pengeluaran"
-              className="w-auto min-w-32 max-w-full"
-              onChange={(event) =>
-                setExpensePeriod(
-                  event.target.value === "3" ? "3" : event.target.value === "6" ? "6" : "cycle",
-                )
-              }
-              value={expensePeriod}
-            >
-              <option value="cycle">Siklus ini</option>
-              <option value="3">3 siklus</option>
-              <option value="6">6 siklus</option>
-            </Select>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-5">
-            {categories.length > 0 && (
-              <div aria-hidden className="pointer-events-none relative mx-auto h-40 w-40">
-                <ResponsiveContainer height="100%" width="100%">
-                  <PieChart>
-                    <Pie
-                      data={categories.slice(0, 6)}
-                      dataKey="value"
-                      innerRadius="64%"
-                      isAnimationActive={false}
-                      nameKey="name"
-                      outerRadius="100%"
-                      paddingAngle={2}
-                      stroke="none"
-                    >
-                      {categories.slice(0, 6).map((category) => (
-                        <Cell
-                          fill={categoryChartColor(category.category?.color)}
-                          key={category.category?.id ?? category.name}
-                        />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-                  <div>
-                    <p className="text-caption">Total</p>
-                    <p className="text-sm font-semibold tabular-nums">{money(categoryTotal)}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {categories.length > 6 && (
-              <p className="-mt-2 text-center text-xs text-muted-foreground tabular-nums">
-                Donat menampilkan 6 terbesar · +{categories.length - 6} kategori lainnya
-              </p>
-            )}
-            {categories.slice(0, 6).map((category) => (
-              <div className="grid min-w-0 gap-2" key={category.category?.id ?? category.name}>
-                <div className="flex min-w-0 items-center justify-between gap-3 text-sm">
-                  {category.category ? (
-                    <CategoryLabel category={category.category} />
-                  ) : (
-                    <span>{category.name}</span>
-                  )}
-                  <strong className="min-w-0 tabular-nums break-words text-right">
-                    {money(category.value)}
-                  </strong>
-                </div>
-                <Progress
-                  aria-label={`${category.name}, ${money(category.value)}`}
-                  indicatorStyle={{ backgroundColor: categoryChartColor(category.category?.color) }}
-                  value={(category.value / largestCategory) * 100}
-                />
-              </div>
-            ))}
-            {categories.length === 0 && (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                Belum ada pengeluaran untuk dianalisis.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+        <ExpenseCard data={data} money={money} />
       </div>
 
       <Card>
