@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "bun --bun vite dev --port 9026",
     "build": "bun --bun vite build",
-    "start": "bun .output/server/index.mjs",
+    "start": "NODE_ENV=production bun run scripts/serve.ts",
     "check": "biome check src docs package.json tsconfig.json vite.config.ts components.json",
     "fix": "biome check --write src docs package.json tsconfig.json vite.config.ts components.json",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "seed:dev": "bun run scripts/seed-dev.ts",
-    "remind": "bun run scripts/send-reminders.ts"
+    "remind": "bun run scripts/send-reminders.ts",
+    "backup": "bun run scripts/backup.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

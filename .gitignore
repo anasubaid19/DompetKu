@@ -6,6 +6,7 @@ dist/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+backups/
 .env
 .env.local
 .env.*

@@ -81,8 +81,18 @@ export function WalletDialog({
     try {
       const name = String(form.get("name"))
       const icon = String(form.get("icon"))
-      if (wallet) await updateWallet({ data: { id: wallet.id, name, icon } })
-      else {
+      const actual = String(form.get("actualBalance") ?? "").trim()
+      if (wallet) {
+        await updateWallet({
+          data: {
+            id: wallet.id,
+            name,
+            icon,
+            balance: actual ? parseNumberInput(actual) : undefined,
+            recordAdjustment: form.get("record") === "on",
+          },
+        })
+      } else {
         await createWallet({
           data: {
             name,
@@ -182,7 +192,7 @@ export function WalletDialog({
               <DialogTitle>{wallet ? "Edit dompet" : "Dompet baru"}</DialogTitle>
               <DialogDescription>
                 {wallet
-                  ? "Perbarui nama dan logo tanpa mengubah saldo atau jenis dompet."
+                  ? "Ubah nama atau logo, atau sesuaikan saldo dengan rekening."
                   : "Tambahkan rekening, uang tunai, atau dompet khusus tabungan."}
               </DialogDescription>
             </DialogHeader>
@@ -200,6 +210,30 @@ export function WalletDialog({
               <FormField hint="Opsional" label="Bank atau e-wallet">
                 <InstitutionSelect defaultValue={wallet?.icon} />
               </FormField>
+              {wallet && (
+                <div className="grid gap-2">
+                  <FormField hint="Kosongkan jika saldo sudah benar" label="Saldo sebenarnya">
+                    <Input
+                      inputMode="numeric"
+                      name="actualBalance"
+                      onInput={(event) => {
+                        event.currentTarget.value = formatNumberInput(event.currentTarget.value)
+                      }}
+                      pattern="[0-9.]*"
+                      placeholder="Sesuai rekening"
+                    />
+                  </FormField>
+                  <label className="flex min-h-11 items-center gap-2.5 text-sm">
+                    <input
+                      className="size-5 shrink-0 accent-primary"
+                      defaultChecked
+                      name="record"
+                      type="checkbox"
+                    />
+                    Catat selisihnya sebagai transaksi
+                  </label>
+                </div>
+              )}
               {!wallet && (
                 <>
                   <FormField label="Jenis">

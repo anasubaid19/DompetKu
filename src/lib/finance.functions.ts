@@ -39,6 +39,7 @@ import type { SavingDraft, SavingMovement } from "@/lib/savings.server"
 import * as savings from "@/lib/savings.server"
 import { linkShoppingItem, listShoppingItems } from "@/lib/shopping.server"
 import { addMonths, daysUntil, today } from "@/lib/utils"
+import { adjustWalletBalance } from "@/lib/wallet-adjust.server"
 
 // Re-export types for backward compatibility
 export type {
@@ -203,20 +204,33 @@ export const createWallet = createServerFn({ method: "POST" })
   })
 
 export const updateWallet = createServerFn({ method: "POST" })
-  .validator((data: { id: string; name: string; icon?: string }) => data)
+  .validator(
+    (data: {
+      id: string
+      name: string
+      icon?: string
+      balance?: number
+      recordAdjustment?: boolean
+    }) => data,
+  )
   .handler(async ({ data }) => {
     const user = await requireUser()
     const icon = optionalText(data.icon, 40) || "wallet"
     if (icon !== "wallet" && !isFinancialInstitution(icon)) throw new Error("Logo bank tidak valid")
-    const result = db
-      .query("UPDATE wallets SET name = ?, icon = ? WHERE id = ? AND user_id = ?")
-      .run(
-        requiredText(data.name, "Nama dompet", 60),
-        icon,
-        requiredText(data.id, "Dompet", 64),
-        user.id,
-      )
-    if (result.changes !== 1) throw new Error("Dompet tidak ditemukan")
+    db.transaction(() => {
+      const result = db
+        .query("UPDATE wallets SET name = ?, icon = ? WHERE id = ? AND user_id = ?")
+        .run(
+          requiredText(data.name, "Nama dompet", 60),
+          icon,
+          requiredText(data.id, "Dompet", 64),
+          user.id,
+        )
+      if (result.changes !== 1) throw new Error("Dompet tidak ditemukan")
+      if (data.balance !== undefined) {
+        adjustWalletBalance(user.id, data.id, data.balance, data.recordAdjustment !== false)
+      }
+    })()
   })
 
 export const deleteWallet = createServerFn({ method: "POST" })
