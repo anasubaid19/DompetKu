@@ -20,6 +20,21 @@ export function shadeColor(base: string, index: number) {
   return step === 0 ? base : `color-mix(in oklab, ${base}, ${SHADE_MIXES[step - 1]})`
 }
 
+/** What a transaction spends, per category. Fees belong to "Biaya transfer". */
+export function categoryShares(item: FinanceTransaction, categories: Category[]) {
+  const shares: { categoryId: string | null; amount: number; isFee: boolean }[] = []
+  if (item.type === "expense") {
+    shares.push({ categoryId: item.category_id, amount: item.amount, isFee: false })
+  }
+  if (item.type !== "income" && item.fee > 0) {
+    const category = categories.find(
+      (entry) => entry.type === "expense" && entry.name === "Biaya transfer",
+    )
+    shares.push({ categoryId: category?.id ?? null, amount: item.fee, isFee: true })
+  }
+  return shares
+}
+
 export function expenseBreakdown(
   transactions: FinanceTransaction[],
   categories: Category[],
@@ -38,13 +53,7 @@ export function expenseBreakdown(
     }
   >()
 
-  const add = (
-    key: string,
-    name: string,
-    amount: number,
-    item: FinanceTransaction,
-    category?: Category,
-  ) => {
+  const add = (key: string, name: string, amount: number, category?: Category) => {
     const group = groups.get(key) ?? {
       name,
       category,
@@ -53,43 +62,52 @@ export function expenseBreakdown(
       parts: new Map<string, ExpenseSlice>(),
     }
     group.value += amount
-    group.transactions.push(item)
     groups.set(key, group)
     return group
   }
 
+  const list = (entries: FinanceTransaction[], entry: FinanceTransaction) => {
+    // A fee on a "Biaya transfer" expense lands in the same group as the expense itself.
+    const last = entries.at(-1)
+    return last?.id === entry.id && entry.id
+      ? [...entries.slice(0, -1), { ...last, amount: last.amount + entry.amount }]
+      : [...entries, entry]
+  }
+
   for (const item of transactions) {
     if (item.transaction_date < start || item.transaction_date > end) continue
-    if (item.type !== "income" && item.fee > 0)
-      add("transfer-fee", "Biaya transfer", item.fee, item)
-    if (item.type !== "expense") continue
+    for (const { categoryId, amount, isFee } of categoryShares(item, categories)) {
+      const entry = isFee ? { ...item, amount } : item
 
-    // Path from the root category down to the one on the transaction.
-    const path: Category[] = []
-    let current = item.category_id ? byId.get(item.category_id) : undefined
-    while (current && !path.includes(current)) {
-      path.unshift(current)
-      current = current.parent_id ? byId.get(current.parent_id) : undefined
-    }
-    const [root, child] = path
-    if (!root) {
-      add("uncategorized", "Tanpa kategori", item.amount, item)
-      continue
-    }
+      // Path from the root category down to the one the money belongs to.
+      const path: Category[] = []
+      let current = categoryId ? byId.get(categoryId) : undefined
+      while (current && !path.includes(current)) {
+        path.unshift(current)
+        current = current.parent_id ? byId.get(current.parent_id) : undefined
+      }
+      const [root, child] = path
+      const group = root
+        ? add(root.id, root.name, amount, root)
+        : isFee
+          ? add("transfer-fee", "Biaya transfer", amount)
+          : add("uncategorized", "Tanpa kategori", amount)
+      group.transactions = list(group.transactions, entry)
+      if (!root) continue
 
-    const group = add(root.id, root.name, item.amount, item, root)
-    const key = child?.id ?? `${root.id}:self`
-    const part = group.parts.get(key) ?? {
-      key,
-      name: child?.name ?? "Umum",
-      value: 0,
-      transactions: [],
+      const key = child?.id ?? `${root.id}:self`
+      const part = group.parts.get(key) ?? {
+        key,
+        name: child?.name ?? "Umum",
+        value: 0,
+        transactions: [],
+      }
+      group.parts.set(key, {
+        ...part,
+        value: part.value + amount,
+        transactions: list(part.transactions, entry),
+      })
     }
-    group.parts.set(key, {
-      ...part,
-      value: part.value + item.amount,
-      transactions: [...part.transactions, item],
-    })
   }
 
   return Array.from(groups, ([key, { parts, ...group }]) => {

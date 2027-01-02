@@ -48,6 +48,7 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { Select } from "@/components/ui/select"
+import { categoryShares } from "@/lib/expense-breakdown"
 import {
   addDebtAmount,
   type Category,
@@ -150,16 +151,12 @@ function PlanningPage() {
 
   const expenseByCategory = new Map<string, number>()
   for (const item of data.transactions) {
-    if (
-      item.type === "expense" &&
-      item.category_id &&
-      item.transaction_date >= cycle.start &&
-      item.transaction_date <= cycle.end
-    ) {
+    if (item.transaction_date < cycle.start || item.transaction_date > cycle.end) continue
+    for (const { categoryId, amount } of categoryShares(item, data.categories)) {
+      if (!categoryId) continue
       // Roll up to root parent category
-      const rootCategory = getRootCategory(data.categories, item.category_id)
-      const key = rootCategory?.id ?? item.category_id
-      expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + item.amount)
+      const key = getRootCategory(data.categories, categoryId)?.id ?? categoryId
+      expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + amount)
     }
   }
 
