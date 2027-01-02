@@ -29,6 +29,7 @@ import { Progress } from "@/components/ui/progress"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { WalletDeck } from "@/components/wallet-deck"
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll"
+import { categoryShares } from "@/lib/expense-breakdown"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
 import { spentAmount } from "@/lib/finance-types"
 import { assessFinancialHealth, type HealthStatus } from "@/lib/health"
@@ -163,16 +164,12 @@ function DashboardPage() {
   const toBuyEstimate = toBuy.reduce((sum, item) => sum + (item.planned_amount ?? 0), 0)
   const expenseByCategory = new Map<string, number>()
   for (const item of data.transactions) {
-    if (
-      item.type === "expense" &&
-      item.category_id &&
-      item.transaction_date >= cycle.start &&
-      item.transaction_date <= cycle.end
-    ) {
+    if (item.transaction_date < cycle.start || item.transaction_date > cycle.end) continue
+    for (const { categoryId, amount } of categoryShares(item, data.categories)) {
+      if (!categoryId) continue
       // Roll up to root parent category
-      const rootCategory = getRootCategory(data.categories, item.category_id)
-      const key = rootCategory?.id ?? item.category_id
-      expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + item.amount)
+      const key = getRootCategory(data.categories, categoryId)?.id ?? categoryId
+      expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + amount)
     }
   }
   const budgetAlerts = data.budgets

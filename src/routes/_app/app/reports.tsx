@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/page-header"
 import { SpendingCalendar } from "@/components/spending-calendar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { categoryShares } from "@/lib/expense-breakdown"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
 import { spentAmount } from "@/lib/finance-types"
 import { formatCompactNumber, formatMoney, recentCycles } from "@/lib/utils"
@@ -82,13 +83,12 @@ function ReportsPage() {
   const categorySumsInRange = (start: string, end: string) => {
     const map = new Map<string, number>()
     for (const item of data.transactions) {
-      if (item.type !== "expense") continue
       if (item.transaction_date < start || item.transaction_date > end) continue
-      const rootCategory = item.category_id
-        ? getRootCategory(data.categories, item.category_id)
-        : null
-      const key = rootCategory?.id ?? item.category_id ?? "uncategorized"
-      map.set(key, (map.get(key) ?? 0) + item.amount)
+      for (const { categoryId, amount } of categoryShares(item, data.categories)) {
+        const rootCategory = categoryId ? getRootCategory(data.categories, categoryId) : null
+        const key = rootCategory?.id ?? categoryId ?? "uncategorized"
+        map.set(key, (map.get(key) ?? 0) + amount)
+      }
     }
     return map
   }

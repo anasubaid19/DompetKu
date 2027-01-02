@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { expenseBreakdown } from "@/lib/expense-breakdown"
+import { categoryShares, expenseBreakdown } from "@/lib/expense-breakdown"
 import {
   type Category,
   calculateLedgerBalances,
@@ -32,6 +32,38 @@ describe("biaya transfer pada pengeluaran", () => {
     expect(spentAmount(send)).toBe(102_500)
     expect(spentAmount({ type: "transfer", amount: 100_000, fee: 2_500 })).toBe(2_500)
     expect(spentAmount({ type: "income", amount: 100_000, fee: 0 })).toBe(0)
+  })
+
+  test("merges fees with the Biaya transfer category", () => {
+    const fees = { id: "fees", name: "Biaya transfer", type: "expense" } as Category
+    const admin = { ...send, id: "b", amount: 4_500, fee: 0, category_id: "fees" }
+    const both = { ...send, id: "c", amount: 1_000, fee: 500, category_id: "fees" }
+    const groups = expenseBreakdown(
+      [{ ...send, id: "a" }, admin, both],
+      [food, fees],
+      "2027-01-01",
+      "2027-01-31",
+    )
+
+    expect(groups.map((group) => [group.key, group.value])).toEqual([
+      ["food", 100_000],
+      ["fees", 8_500],
+    ])
+    expect(groups[1].transactions.map((item) => [item.id, item.amount])).toEqual([
+      ["a", 2_500],
+      ["b", 4_500],
+      ["c", 1_500],
+    ])
+  })
+
+  test("splits a transaction into its category and the fee", () => {
+    const fees = { id: "fees", name: "Biaya transfer", type: "expense" } as Category
+
+    expect(categoryShares(send, [food, fees])).toEqual([
+      { categoryId: "food", amount: 100_000, isFee: false },
+      { categoryId: "fees", amount: 2_500, isFee: true },
+    ])
+    expect(categoryShares({ ...send, type: "income", fee: 0 }, [fees])).toEqual([])
   })
 
   test("reports the fee under Biaya transfer, apart from the category", () => {

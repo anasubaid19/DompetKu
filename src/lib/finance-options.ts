@@ -106,6 +106,7 @@ export const SEED_CATEGORIES = [
   ["Transportasi", "expense", "blue", "car"],
   ["Belanja", "expense", "violet", "bag"],
   ["Tagihan", "expense", "red", "invoice"],
+  ["Biaya transfer", "expense", "cyan", "money"],
   ["Gaji", "income", "green", "money"],
   ["Bonus", "income", "cyan", "sparkles"],
   ["Bayar Hutang", "expense", "red", "invoice"],

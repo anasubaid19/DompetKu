@@ -40,9 +40,7 @@ export function ExpenseDetailDialog({
                   {formatRelativeDate(item.transaction_date)} · {item.wallet_name}
                 </span>
               </span>
-              <span className="shrink-0 tabular-nums">
-                {money(slice.key === "transfer-fee" ? item.fee : item.amount)}
-              </span>
+              <span className="shrink-0 tabular-nums">{money(item.amount)}</span>
             </li>
           ))}
         </ul>
