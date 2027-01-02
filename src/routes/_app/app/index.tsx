@@ -30,6 +30,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
 import { WalletDeck } from "@/components/wallet-deck"
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
+import { spentAmount } from "@/lib/finance-types"
 import { assessFinancialHealth, type HealthStatus } from "@/lib/health"
 import { safeToSpend } from "@/lib/safe-to-spend"
 import {
@@ -135,11 +136,7 @@ function DashboardPage() {
   const income = periodTransactions
     .filter((item) => item.type === "income")
     .reduce((sum, item) => sum + item.amount, 0)
-  const expense = periodTransactions.reduce(
-    (sum, item) =>
-      sum + (item.type === "expense" ? item.amount : item.type === "transfer" ? item.fee : 0),
-    0,
-  )
+  const expense = periodTransactions.reduce((sum, item) => sum + spentAmount(item), 0)
   const elapsedDays = Math.max(1, 1 - daysUntil(cycle.start))
   const remainingDays = Math.max(0, daysUntil(cycle.end))
   const projectedExpense = Math.round((expense / elapsedDays) * (elapsedDays + remainingDays))
@@ -204,11 +201,7 @@ function DashboardPage() {
       masuk: transactions
         .filter((item) => item.type === "income")
         .reduce((sum, item) => sum + item.amount, 0),
-      keluar: transactions.reduce(
-        (sum, item) =>
-          sum + (item.type === "expense" ? item.amount : item.type === "transfer" ? item.fee : 0),
-        0,
-      ),
+      keluar: transactions.reduce((sum, item) => sum + spentAmount(item), 0),
     }
   })
   const hasCashFlow = chart.some((item) => item.masuk > 0 || item.keluar > 0)
@@ -220,11 +213,7 @@ function DashboardPage() {
       masuk: transactions
         .filter((item) => item.type === "income")
         .reduce((sum, item) => sum + item.amount, 0),
-      keluar: transactions.reduce(
-        (sum, item) =>
-          sum + (item.type === "expense" ? item.amount : item.type === "transfer" ? item.fee : 0),
-        0,
-      ),
+      keluar: transactions.reduce((sum, item) => sum + spentAmount(item), 0),
     }
   })
   const currentCycle = compareRanges[compareRanges.length - 1]

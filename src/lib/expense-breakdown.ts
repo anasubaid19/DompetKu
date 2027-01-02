@@ -60,7 +60,7 @@ export function expenseBreakdown(
 
   for (const item of transactions) {
     if (item.transaction_date < start || item.transaction_date > end) continue
-    if (item.type === "transfer" && item.fee > 0)
+    if (item.type !== "income" && item.fee > 0)
       add("transfer-fee", "Biaya transfer", item.fee, item)
     if (item.type !== "expense") continue
 

@@ -758,6 +758,19 @@ export function TransactionDialog({
               wallets={wallets}
             />
           </FormField>
+          {type === "expense" && (
+            <FormField hint="Isi jika kirim uang dan kena biaya" label="Biaya transfer">
+              <Input
+                defaultValue={formatNumberInput(initial?.fee ?? 0)}
+                inputMode="numeric"
+                name="fee"
+                onInput={(event) => {
+                  event.currentTarget.value = formatNumberInput(event.currentTarget.value)
+                }}
+                pattern="[0-9.]*"
+              />
+            </FormField>
+          )}
           {type === "transfer" ? (
             <>
               <FormField label="Dompet tujuan">
@@ -768,7 +781,7 @@ export function TransactionDialog({
                   wallets={wallets}
                 />
               </FormField>
-              <FormField label="Biaya admin">
+              <FormField label="Biaya transfer">
                 <Input
                   defaultValue={formatNumberInput(initial?.fee ?? 0)}
                   inputMode="numeric"

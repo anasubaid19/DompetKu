@@ -78,6 +78,7 @@ import {
   updateSubscription,
   type Wallet,
 } from "@/lib/finance.functions"
+import { spentAmount } from "@/lib/finance-types"
 import { cn, cycleRange, daysUntil, formatMoney, parseNumberInput, today } from "@/lib/utils"
 
 const PLANNING_TABS = [
@@ -169,7 +170,10 @@ function PlanningPage() {
       item.transaction_date >= cycle.start &&
       item.transaction_date <= cycle.end
     ) {
-      expenseByWallet.set(item.wallet_id, (expenseByWallet.get(item.wallet_id) ?? 0) + item.amount)
+      expenseByWallet.set(
+        item.wallet_id,
+        (expenseByWallet.get(item.wallet_id) ?? 0) + spentAmount(item),
+      )
     }
   }
 

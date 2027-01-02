@@ -163,6 +163,16 @@ export function nextDebtState(
   }
 }
 
+/** Money that leaves for good: an expense with its fee, or only the fee of a transfer. */
+export function spentAmount(entry: {
+  type: "income" | "expense" | "transfer"
+  amount: number
+  fee: number
+}) {
+  if (entry.type === "income") return 0
+  return entry.type === "expense" ? entry.amount + entry.fee : entry.fee
+}
+
 export function calculateLedgerBalances(
   initial: Record<string, number>,
   previous: LedgerEntry | null,
@@ -176,7 +186,7 @@ export function calculateLedgerBalances(
     }
 
     if (entry.type === "income") change(entry.walletId, entry.amount)
-    if (entry.type === "expense") change(entry.walletId, -entry.amount)
+    if (entry.type === "expense") change(entry.walletId, -(entry.amount + entry.fee))
     if (entry.type === "transfer") {
       if (!entry.targetWalletId) throw new Error("Dompet tujuan tidak ditemukan")
       change(entry.walletId, -(entry.amount + entry.fee))

@@ -242,7 +242,7 @@ function TransactionsPage() {
                                 Boolean(data.settings.hide_balance),
                               )}
                             </p>
-                            {item.type === "transfer" && item.fee > 0 && (
+                            {item.fee > 0 && (
                               <p className="text-caption mt-0.5 tabular-nums break-words">
                                 Biaya transfer {money(item.fee)}
                               </p>
