@@ -2,6 +2,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { spentAmount } from "@/lib/finance-types"
 import { cn, formatCompactNumber, formatMoney } from "@/lib/utils"
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
@@ -30,10 +31,9 @@ export function SpendingCalendar({
 
   const daily = new Map<string, number>()
   for (const item of transactions) {
-    if (item.type === "expense") {
-      daily.set(item.transaction_date, (daily.get(item.transaction_date) ?? 0) + item.amount)
-    } else if (item.type === "transfer" && item.fee > 0) {
-      daily.set(item.transaction_date, (daily.get(item.transaction_date) ?? 0) + item.fee)
+    const spent = spentAmount(item)
+    if (spent > 0) {
+      daily.set(item.transaction_date, (daily.get(item.transaction_date) ?? 0) + spent)
     }
   }
 

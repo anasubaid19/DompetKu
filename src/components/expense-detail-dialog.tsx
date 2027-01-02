@@ -41,7 +41,7 @@ export function ExpenseDetailDialog({
                 </span>
               </span>
               <span className="shrink-0 tabular-nums">
-                {money(item.type === "transfer" ? item.fee : item.amount)}
+                {money(slice.key === "transfer-fee" ? item.fee : item.amount)}
               </span>
             </li>
           ))}

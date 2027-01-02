@@ -58,7 +58,7 @@ export function saveFavorite(userId: string, draft: FavoriteDraft) {
     userId,
     draft.type,
     amount,
-    transfer && draft.fee ? positiveMoney(draft.fee, "Biaya admin") : 0,
+    draft.type !== "income" && draft.fee ? positiveMoney(draft.fee, "Biaya transfer") : 0,
     walletId,
     targetWalletId,
     categoryId,

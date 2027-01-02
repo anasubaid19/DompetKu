@@ -76,7 +76,7 @@ function cycleSums(
       continue
     }
     if (item.type === "expense") {
-      sums.expense += item.amount
+      sums.expense += item.amount + item.fee
       if (item.debt_id) sums.debtPayments += item.amount
       continue
     }

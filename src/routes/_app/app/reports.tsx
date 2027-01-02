@@ -20,6 +20,7 @@ import { SpendingCalendar } from "@/components/spending-calendar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { getFinanceData, getRootCategory } from "@/lib/finance.functions"
+import { spentAmount } from "@/lib/finance-types"
 import { formatCompactNumber, formatMoney, recentCycles } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/app/reports")({
@@ -35,11 +36,7 @@ function ReportsPage() {
   const income = data.transactions
     .filter((item) => item.type === "income")
     .reduce((sum, item) => sum + item.amount, 0)
-  const expense = data.transactions.reduce(
-    (sum, item) =>
-      sum + (item.type === "expense" ? item.amount : item.type === "transfer" ? item.fee : 0),
-    0,
-  )
+  const expense = data.transactions.reduce((sum, item) => sum + spentAmount(item), 0)
   const netWorth = data.wallets.reduce((sum, wallet) => sum + wallet.balance, 0)
 
   const months = recentCycles(data.settings, 6).map(({ start, end, shortLabel }) => {
@@ -51,11 +48,7 @@ function ReportsPage() {
       pemasukan: transactions
         .filter((item) => item.type === "income")
         .reduce((sum, item) => sum + item.amount, 0),
-      pengeluaran: transactions.reduce(
-        (sum, item) =>
-          sum + (item.type === "expense" ? item.amount : item.type === "transfer" ? item.fee : 0),
-        0,
-      ),
+      pengeluaran: transactions.reduce((sum, item) => sum + spentAmount(item), 0),
     }
   })
 

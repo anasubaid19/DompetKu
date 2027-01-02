@@ -257,7 +257,7 @@ function validateTransaction(userId: string, data: TransactionInput): ValidatedT
   if (!type) throw new Error("Jenis transaksi tidak valid")
 
   const amount = positiveMoney(data.amount)
-  const fee = type === "transfer" && data.fee ? positiveMoney(data.fee, "Biaya admin") : 0
+  const fee = type !== "income" && data.fee ? positiveMoney(data.fee, "Biaya transfer") : 0
   const wallet = ownedWallet(userId, data.walletId)
   const description = optionalText(data.description)
   const date = requiredText(data.date, "Tanggal", 10)
