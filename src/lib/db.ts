@@ -35,7 +35,6 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS categories_user_idx ON categories(user_id);
-  CREATE INDEX IF NOT EXISTS categories_parent_idx ON categories(parent_id);
 
   CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY,
@@ -193,8 +192,9 @@ if (!categoryColumns.some((column) => column.name === "parent_id")) {
   db.exec(
     "ALTER TABLE categories ADD COLUMN parent_id TEXT REFERENCES categories(id) ON DELETE SET NULL",
   )
-  db.exec("CREATE INDEX IF NOT EXISTS categories_parent_idx ON categories(parent_id)")
 }
+// After the migration: older databases get the column only above.
+db.exec("CREATE INDEX IF NOT EXISTS categories_parent_idx ON categories(parent_id)")
 
 export function ensureDefaults(userId: string) {
   db.query("INSERT OR IGNORE INTO user_settings (user_id) VALUES (?)").run(userId)
